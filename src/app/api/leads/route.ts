@@ -68,7 +68,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { consent, source, pageUrl, utm, ...leadData } = parsed.data;
+    // `formulario` só serve à validação; não é coluna do lead.
+    const { consent, source, pageUrl, utm, formulario: _formulario, ...leadData } =
+      parsed.data;
+    void _formulario;
 
     // CNPJ informado: confere na BrasilAPI se a empresa existe e segue ativa.
     // O dígito já foi conferido no schema; aqui é a existência. Fora do ar, a
@@ -116,6 +119,7 @@ export async function POST(request: NextRequest) {
       phone: leadData.phone,
       company: leadData.company,
       cnpj: leadData.cnpj,
+      local: [leadData.city, leadData.state].filter(Boolean).join("/") || undefined,
       application: leadData.application,
       productInterest: leadData.productInterest,
       message: leadData.message,

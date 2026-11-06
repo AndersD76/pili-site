@@ -9,6 +9,7 @@ interface SendLeadEmailsInput {
   phone?: string;
   company?: string;
   cnpj?: string;
+  local?: string;
   application?: string;
   productInterest?: string;
   message?: string;
@@ -40,6 +41,7 @@ export async function sendLeadEmails(input: SendLeadEmailsInput) {
     phone,
     company,
     cnpj,
+    local,
     application,
     productInterest,
     message,
@@ -61,6 +63,7 @@ export async function sendLeadEmails(input: SendLeadEmailsInput) {
           phone={phone}
           company={company}
           cnpj={cnpj}
+          local={local}
           application={application}
           productInterest={productInterest}
           message={message}

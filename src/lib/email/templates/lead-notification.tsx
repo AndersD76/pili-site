@@ -16,6 +16,8 @@ interface LeadNotificationProps {
   phone?: string;
   company?: string;
   cnpj?: string;
+  /** "Erechim/RS", ou só a cidade quando o lead é de fora do Brasil. */
+  local?: string;
   application?: string;
   productInterest?: string;
   message?: string;
@@ -29,6 +31,7 @@ export function LeadNotificationEmail({
   phone,
   company,
   cnpj,
+  local,
   application,
   productInterest,
   message,
@@ -70,6 +73,13 @@ export function LeadNotificationEmail({
               <>
                 <Text style={label}>CPF/CNPJ</Text>
                 <Text style={value}>{cnpj}</Text>
+              </>
+            )}
+
+            {local && (
+              <>
+                <Text style={label}>Cidade</Text>
+                <Text style={value}>{local}</Text>
               </>
             )}
 

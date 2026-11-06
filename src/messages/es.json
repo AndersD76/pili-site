@@ -101,6 +101,9 @@
     "empresaEncontrada": "Empresa encontrada: {nome}",
     "cnpjNaoEncontrado": "CNPJ no encontrado en la Receita Federal",
     "cnpjEncerrado": "Este CNPJ figura como dado de baja en la Receita Federal",
+    "city": "Ciudad",
+    "state": "Estado",
+    "messagePlaceholder": "Ej.: volcador para bitrén, descarga de soja, unos 80 camiones por día",
     "applications": {
       "porto": "Puerto",
       "cooperativa": "Cooperativa",

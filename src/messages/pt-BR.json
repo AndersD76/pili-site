@@ -101,6 +101,9 @@
     "empresaEncontrada": "Empresa encontrada: {nome}",
     "cnpjNaoEncontrado": "CNPJ não encontrado na Receita Federal",
     "cnpjEncerrado": "Este CNPJ consta como baixado na Receita Federal",
+    "city": "Cidade",
+    "state": "Estado",
+    "messagePlaceholder": "Ex.: tombador para bitrem, descarga de soja, cerca de 80 caminhões por dia",
     "applications": {
       "porto": "Porto",
       "cooperativa": "Cooperativa",
