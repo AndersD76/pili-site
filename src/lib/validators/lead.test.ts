@@ -179,3 +179,73 @@ describe("leadRequestSchema — telefone, empresa e documento", () => {
   });
 });
 
+/**
+ * Regras de 06/11/2026: um lead com telefone e CPF válidos, empresa
+ * "Automotivo" e mensagem "Amor" passou por tudo. O formulário completo passa
+ * a pedir a necessidade em uma frase e a cidade (e o estado, em português).
+ */
+describe("leadRequestSchema — formulário completo", () => {
+  const qualificado = {
+    ...leadBase,
+    source: "FORMULARIO" as const,
+    formulario: "completo" as const,
+    pageUrl: "https://www.pili.ind.br/pt-BR/orcamento",
+    message: "Preciso de um tombador para bitrem, descarga de soja",
+    city: "Erechim",
+    state: "RS",
+  };
+
+  function camposRecusados(dados: Record<string, unknown>) {
+    const r = leadRequestSchema.safeParse(dados);
+    return r.success ? [] : r.error.issues.map((i) => i.path[0]);
+  }
+
+  it("aceita um pedido de orçamento de verdade", () => {
+    expect(camposRecusados(qualificado)).toEqual([]);
+  });
+
+  it("recusa o lead da mensagem \"Amor\"", () => {
+    const campos = camposRecusados({
+      ...qualificado,
+      message: "Amor",
+      city: undefined,
+      state: undefined,
+    });
+    expect(campos).toEqual(expect.arrayContaining(["message", "city", "state"]));
+  });
+
+  it("recusa mensagem comprida sem palavras", () => {
+    expect(camposRecusados({ ...qualificado, message: "aaaaaaaaaaaaaaaaaaaaaaaaa" })).toContain(
+      "message",
+    );
+  });
+
+  it("recusa estado fora da lista", () => {
+    expect(camposRecusados({ ...qualificado, state: "XX" })).toContain("state");
+  });
+
+  // Lead do Paraguai: sem UF, só a cidade.
+  it("no site em espanhol não cobra estado", () => {
+    expect(
+      camposRecusados({
+        ...qualificado,
+        pageUrl: "https://www.pili.ind.br/es/orcamento",
+        state: undefined,
+        city: "Ciudad del Este",
+      }),
+    ).toEqual([]);
+  });
+
+  // O formulário compacto da home não tem mensagem nem cidade.
+  it("formulário compacto continua só com os campos básicos", () => {
+    expect(
+      camposRecusados({
+        ...leadBase,
+        source: "FORMULARIO",
+        formulario: "compacto",
+        pageUrl: "https://www.pili.ind.br/pt-BR",
+      }),
+    ).toEqual([]);
+  });
+});
+

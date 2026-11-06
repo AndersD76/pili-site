@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { tipoDocumento } from "@/lib/documento";
 import { telefoneBRValido, telefoneEstrangeiro } from "@/lib/telefone";
+import { UFS_BR } from "@/lib/constants";
 
 /* ---------- blocos reutilizáveis ---------- */
 
@@ -116,36 +117,88 @@ const TELEFONE_INVALIDO = "Telefone inválido — confira o DDD e o número";
 function precisaTelefoneBR(phone: string | undefined, pageUrl?: string): boolean {
   if (!phone) return false;
   if (telefoneEstrangeiro(phone)) return false;
-  if (pageUrl && /\/es(\/|$|\?)/.test(pageUrl)) return false;
+  if (doSiteEmEspanhol(pageUrl)) return false;
   return true;
 }
 
+function doSiteEmEspanhol(pageUrl?: string): boolean {
+  return !!pageUrl && /\/es(\/|$|\?)/.test(pageUrl);
+}
+
+/* ---------- formulário completo ---------- */
+
+const MENSAGEM_MINIMA = 20;
+
 /**
- * Validação do formulário no site em português. A mesma regra roda de novo no
- * servidor, em `leadRequestSchema`; aqui ela só avisa antes do envio.
+ * O formulário completo (orçamento, contato, produto, soluções e obras) pede
+ * o que a pessoa precisa e de onde ela é. Um lead de 05/11/2026 chegou com
+ * telefone e CPF válidos, empresa "Automotivo" e mensagem "Amor": cada campo
+ * passava sozinho. O atrito é proposital — quem quer um orçamento consegue
+ * dizer em uma frase o que precisa.
+ *
+ * O estado só é cobrado no site em português; em espanhol o lead é de outro
+ * país e a cidade basta.
  */
-export const leadSchemaPtBR = leadSchema.superRefine((d, ctx) => {
-  if (precisaTelefoneBR(d.phone) && !telefoneBRValido(d.phone!)) {
-    ctx.addIssue({ code: "custom", path: ["phone"], message: TELEFONE_INVALIDO });
+function exigirQualificacao(
+  d: { message?: string; city?: string; state?: string },
+  ctx: z.RefinementCtx,
+  exigeEstado: boolean,
+) {
+  const mensagem = d.message ?? "";
+  const palavras = mensagem.match(/\p{L}{2,}/gu) ?? [];
+  if (mensagem.length < MENSAGEM_MINIMA || palavras.length < 3) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["message"],
+      message: "Conte em uma frase o que você precisa (mínimo de 20 caracteres)",
+    });
   }
-});
+  if (!d.city || !/\p{L}{2}/u.test(d.city)) {
+    ctx.addIssue({ code: "custom", path: ["city"], message: "Informe a cidade" });
+  }
+  if (exigeEstado && !(UFS_BR as readonly string[]).includes(d.state ?? "")) {
+    ctx.addIssue({ code: "custom", path: ["state"], message: "Selecione o estado" });
+  }
+}
+
+/**
+ * Validação no navegador. As mesmas regras rodam de novo no servidor, em
+ * `leadRequestSchema`; aqui elas só avisam antes do envio.
+ */
+export function schemaDoFormulario(opcoes: {
+  portugues: boolean;
+  completo: boolean;
+}) {
+  return leadSchema.superRefine((d, ctx) => {
+    if (opcoes.portugues && precisaTelefoneBR(d.phone) && !telefoneBRValido(d.phone!)) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: TELEFONE_INVALIDO });
+    }
+    if (opcoes.completo) exigirQualificacao(d, ctx, opcoes.portugues);
+  });
+}
 
 /* ---------- corpo aceito por POST /api/leads ---------- */
 
 /**
- * Os três campos abaixo são enviados pelo cliente e não fazem parte do
- * formulário visível — precisam ser validados no servidor em vez de gravados
- * como vieram.
+ * Os campos abaixo são enviados pelo cliente e não fazem parte do formulário
+ * visível — precisam ser validados no servidor em vez de gravados como vieram.
+ *
+ * `formulario` diz qual variante do `LeadForm` enviou: a compacta, da home,
+ * não tem mensagem nem cidade e não pode ser cobrada por elas.
  */
 export const leadRequestSchema = leadSchema
   .extend({
     source: z.enum(LEAD_SOURCES).default("FORMULARIO"),
     pageUrl: z.string().url().max(2000).optional(),
     utm: z.record(z.string().max(300)).optional(),
+    formulario: z.enum(["completo", "compacto"]).optional(),
   })
   .superRefine((d, ctx) => {
     if (precisaTelefoneBR(d.phone, d.pageUrl) && !telefoneBRValido(d.phone!)) {
       ctx.addIssue({ code: "custom", path: ["phone"], message: TELEFONE_INVALIDO });
+    }
+    if (d.formulario === "completo") {
+      exigirQualificacao(d, ctx, !doSiteEmEspanhol(d.pageUrl));
     }
   });
 

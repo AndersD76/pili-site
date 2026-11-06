@@ -5,14 +5,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, type BaseSyntheticEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  leadSchema,
-  leadSchemaPtBR,
+  schemaDoFormulario,
   type LeadInput,
   type LeadSourceLiteral,
 } from "@/lib/validators/lead";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { APPLICATIONS } from "@/lib/constants";
+import { APPLICATIONS, UFS_BR } from "@/lib/constants";
 import { registrarEvento } from "@/lib/eventos";
 import { CAMPO_ARMADILHA } from "@/lib/armadilha";
 import { mascaraTelefoneBR } from "@/lib/telefone";
@@ -98,8 +97,11 @@ export function LeadForm({
     clearErrors,
   } = useForm<LeadInput>({
     // No site em português o telefone precisa estar no formato brasileiro; em
-    // espanhol o número é de outro país e segue livre.
-    resolver: zodResolver(emPortugues ? leadSchemaPtBR : leadSchema),
+    // espanhol o número é de outro país e segue livre. A variante completa
+    // também cobra mensagem e cidade (e estado, em português).
+    resolver: zodResolver(
+      schemaDoFormulario({ portugues: emPortugues, completo: !compact }),
+    ),
     defaultValues: {
       country: "BR",
       consent: undefined,
@@ -161,6 +163,7 @@ export function LeadForm({
           ...data,
           source,
           pageUrl: window.location.href,
+          formulario: compact ? "compacto" : "completo",
           [CAMPO_ARMADILHA]: lerArmadilha(evento),
         }),
       });
@@ -317,6 +320,41 @@ export function LeadForm({
         )}
 
         {!compact && (
+          <div className="space-y-1.5">
+            <Label htmlFor="city" className={rotulo}>
+              {t("city")} *
+            </Label>
+            <input id="city" {...register("city")} className={campo} />
+            {errors.city && (
+              <p className="text-xs text-pili-danger">{errors.city.message}</p>
+            )}
+          </div>
+        )}
+
+        {emPortugues && !compact && (
+          <div className="space-y-1.5">
+            <Label htmlFor="state" className={rotulo}>
+              {t("state")} *
+            </Label>
+            <select
+              id="state"
+              {...register("state", vazioComoAusente)}
+              className={campo}
+            >
+              <option value="">{t("select")}</option>
+              {UFS_BR.map((uf) => (
+                <option key={uf} value={uf}>
+                  {uf}
+                </option>
+              ))}
+            </select>
+            {errors.state && (
+              <p className="text-xs text-pili-danger">{errors.state.message}</p>
+            )}
+          </div>
+        )}
+
+        {!compact && (
           <>
             <div className="space-y-1.5">
               <Label htmlFor="application" className={rotulo}>
@@ -369,14 +407,18 @@ export function LeadForm({
       {!compact && (
         <div className="space-y-1.5">
           <Label htmlFor="message" className={rotulo}>
-            {t("message")}
+            {t("message")} *
           </Label>
           <textarea
             id="message"
             rows={4}
             {...register("message")}
+            placeholder={t("messagePlaceholder")}
             className={controle}
           />
+          {errors.message && (
+            <p className="text-xs text-pili-danger">{errors.message.message}</p>
+          )}
         </div>
       )}
 
