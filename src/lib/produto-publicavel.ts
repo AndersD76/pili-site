@@ -56,8 +56,15 @@ export function motivoForaDoSite(p: {
   const motivos: string[] = [];
   if (!p.active) motivos.push("Inativo");
   if (p.specs === 0) motivos.push("Falta ficha técnica");
-  if (!p.media.some((m) => m.type === "image" && fotoUsavel(m.filename))) {
-    motivos.push("Falta foto");
+  const imagens = p.media.filter((m) => m.type === "image");
+  if (!imagens.some((m) => fotoUsavel(m.filename))) {
+    // Quem acabou de subir uma imagem de IA via "Falta foto" e concluía que o
+    // upload não tinha funcionado.
+    motivos.push(
+      imagens.some((m) => /^gemini_generated/i.test(m.filename))
+        ? "Falta foto real (imagem de IA não conta)"
+        : "Falta foto",
+    );
   }
   return motivos.length > 0 ? motivos : null;
 }
