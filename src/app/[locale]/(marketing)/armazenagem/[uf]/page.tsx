@@ -298,7 +298,7 @@ export default async function UfPage({ params }: { params: Promise<Params> }) {
         texto="A PILI fabrica tombadores de 10 a 30 metros e dimensiona a recepção para a safra da sua região."
         hrefCalculadora={`/calculadora?produto=${culturas[0] === "milho" ? "milho" : "soja"}&veiculo=bitrem`}
         whatsapp={settings.whatsapp}
-        mensagem={`Olá! Quero planejar uma unidade de recebimento de grãos em ${u.nome}.`}
+        mensagem={`Olá! Vim pelo site da PILI. Quero planejar uma unidade de recebimento de grãos em ${u.nome}.`}
         path={path}
       />
     </>

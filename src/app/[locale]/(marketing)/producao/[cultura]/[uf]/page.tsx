@@ -193,7 +193,7 @@ export default async function CulturaUfPage({ params }: { params: Promise<Params
         texto="Tombadores PILI de 10 a 30 metros, dimensionados para a safra que a sua unidade recebe."
         hrefCalculadora={`/calculadora?produto=${cultura === "arroz" || cultura === "feijao" ? "soja" : cultura}&veiculo=bitrem`}
         whatsapp={settings.whatsapp}
-        mensagem={`Olá! Quero dimensionar a recepção de ${NOME_CULTURA[cultura]} para uma unidade em ${u.nome}.`}
+        mensagem={`Olá! Vim pelo site da PILI. Quero dimensionar a recepção de ${NOME_CULTURA[cultura]} para uma unidade em ${u.nome}.`}
         path={path}
       />
     </>

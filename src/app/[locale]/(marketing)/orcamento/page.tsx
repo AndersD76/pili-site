@@ -2,6 +2,7 @@ import { generatePageMetadata } from "@/lib/seo";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { LeadForm } from "@/components/marketing/lead-form";
 import { getSiteSettings } from "@/lib/site-settings";
+import { linkWhatsApp } from "@/lib/whatsapp";
 
 export async function generateMetadata({
   params,
@@ -68,7 +69,7 @@ export default async function OrcamentoPage({
           </h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
             <a
-              href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}?text=${t("orcamento.whatsappMessage")}`}
+              href={linkWhatsApp(settings.whatsapp, t("whatsapp.orcamento"))}
               target="_blank"
               rel="noopener noreferrer"
               className="border border-pili-mist bg-pili-white p-6 transition-all hover:border-pili-black"

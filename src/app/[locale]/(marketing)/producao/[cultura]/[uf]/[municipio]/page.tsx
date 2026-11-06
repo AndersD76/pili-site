@@ -318,7 +318,7 @@ export default async function MunicipioCulturaPage({
         texto={`A PILI dimensiona o tombador e a moega para a safra de ${NOME_CULTURA[cultura]} da sua unidade.`}
         hrefCalculadora={`/calculadora?produto=${cultura === "arroz" || cultura === "feijao" ? "soja" : cultura}&veiculo=bitrem`}
         whatsapp={settings.whatsapp}
-        mensagem={`Olá! Quero dimensionar a recepção de ${NOME_CULTURA[cultura]} para uma unidade em ${m.nome} (${m.uf}).`}
+        mensagem={`Olá! Vim pelo site da PILI. Quero dimensionar a recepção de ${NOME_CULTURA[cultura]} para uma unidade em ${m.nome} (${m.uf}).`}
         path={path}
       />
     </>

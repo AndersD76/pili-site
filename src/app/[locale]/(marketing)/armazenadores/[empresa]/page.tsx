@@ -192,7 +192,7 @@ export default async function EmpresaPage({ params }: { params: Promise<Params> 
         texto="A PILI fabrica tombadores de 10 a 30 metros e dimensiona a recepção de cada unidade para a safra da região."
         hrefCalculadora="/calculadora?produto=soja&veiculo=bitrem"
         whatsapp={settings.whatsapp}
-        mensagem={`Olá! Trabalho com a rede ${nomeEmpresa(e.nome)} e quero conversar sobre recepção de grãos.`}
+        mensagem={`Olá! Vim pelo site da PILI. Trabalho com a rede ${nomeEmpresa(e.nome)} e quero conversar sobre recepção de grãos.`}
         path={path}
       />
     </>

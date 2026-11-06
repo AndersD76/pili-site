@@ -149,7 +149,6 @@
     "autoReply": "¡Gracias por su mensaje! Para una atención más rápida, escríbanos por WhatsApp o solicite un presupuesto.",
     "placeholder": "Escriba su mensaje...",
     "send": "Enviar mensaje",
-    "whatsappMessage": "Hola, quisiera información sobre los volcadores PILI.",
     "actions": {
       "produtos": "Ver productos",
       "orcamento": "Solicitar presupuesto",
@@ -159,8 +158,12 @@
     }
   },
   "floating": {
-    "whatsappLabel": "Escribir por WhatsApp",
-    "whatsappMessage": "Hola, quisiera información sobre los volcadores PILI."
+    "whatsappLabel": "Escribir por WhatsApp"
+  },
+  "whatsapp": {
+    "geral": "¡Hola! Vengo del sitio web de PILI y quisiera información sobre los volcadores.",
+    "orcamento": "¡Hola! Vengo del sitio web de PILI y quisiera solicitar un presupuesto.",
+    "pagina": "Lo vi en: {url}"
   },
   "cookies": {
     "text": "Usamos cookies esenciales para el funcionamiento del sitio. Con su autorización, usamos también cookies de análisis para entender cómo se utiliza el sitio. Puede rechazarlas sin perder ninguna funcionalidad — consulte la",
@@ -364,7 +367,6 @@
     "projectData": "Datos del proyecto",
     "projectDataText": "Los campos marcados con * son obligatorios. Cuantos más detalles informe, más precisa será la propuesta.",
     "otherChannel": "¿Prefiere otro canal?",
-    "whatsappMessage": "Hola, quisiera solicitar un presupuesto.",
     "emailSubject": "Solicitud de presupuesto"
   },
   "catalogo": {

@@ -206,7 +206,7 @@ export default async function ArmazenagemPage({
         texto="A PILI fabrica tombadores de 10 a 30 metros para unidades de recebimento de grãos desde 1979."
         hrefCalculadora="/calculadora?produto=soja&veiculo=bitrem"
         whatsapp={settings.whatsapp}
-        mensagem="Olá! Quero planejar uma nova unidade de recebimento de grãos."
+        mensagem="Olá! Vim pelo site da PILI. Quero planejar uma nova unidade de recebimento de grãos."
         path="/armazenagem"
       />
     </>
