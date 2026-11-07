@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { X, Send, ExternalLink } from "lucide-react";
 import Image from "next/image";
+import { linkWhatsApp } from "@/lib/whatsapp";
 import { useRodapeVisivel } from "./use-rodape-visivel";
 
 /**
@@ -47,6 +48,7 @@ const QUICK_ACTIONS: QuickAction[] = [
 export function Giorgia({ whatsapp }: { whatsapp: string }) {
   const router = useRouter();
   const t = useTranslations("giorgia");
+  const tw = useTranslations("whatsapp");
   const [open, setOpen] = useState(false);
   const rodapeVisivel = useRodapeVisivel();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -127,13 +129,15 @@ export function Giorgia({ whatsapp }: { whatsapp: string }) {
         return;
       }
       if (action.target === "whatsapp") {
-        const url = `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
-          t("whatsappMessage"),
-        )}`;
+        const pagina = `${window.location.origin}${window.location.pathname}`;
+        const url = linkWhatsApp(
+          whatsapp,
+          `${tw("geral")}\n\n${tw("pagina", { url: pagina })}`,
+        );
         window.open(url, "_blank", "noopener,noreferrer");
       }
     },
-    [router, whatsapp, t],
+    [router, whatsapp, tw],
   );
 
   const handleSend = useCallback(() => {

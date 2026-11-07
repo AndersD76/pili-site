@@ -212,7 +212,7 @@ export default async function PortePage({ params }: { params: Promise<Params> })
         texto="A engenharia da PILI dimensiona o tombador e a moega para o porte e o veículo da sua unidade."
         hrefCalculadora="/calculadora?produto=soja&veiculo=bitrem"
         whatsapp={settings.whatsapp}
-        mensagem={`Olá! Estou planejando uma unidade de ${rotulo(p.sacas)} e quero dimensionar a recepção.`}
+        mensagem={`Olá! Vim pelo site da PILI. Estou planejando uma unidade de ${rotulo(p.sacas)} e quero dimensionar a recepção.`}
         path={path}
       />
     </>

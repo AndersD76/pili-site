@@ -4,6 +4,7 @@ import { Link } from "@/i18n/routing";
 import { Breadcrumbs, type Crumb } from "@/components/shared/breadcrumbs";
 import { jsonLdScript } from "@/lib/seo";
 import { SITE_URL } from "@/lib/constants";
+import { linkWhatsApp } from "@/lib/whatsapp";
 
 /**
  * Blocos das páginas de mercado de grãos.
@@ -255,9 +256,7 @@ export function CtaUnidade({
   path: string;
 }) {
   const url = `${SITE_URL}/pt-BR${path}`;
-  const wa = `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
-    `${mensagem}\n\nVi em: ${url}`,
-  )}`;
+  const wa = linkWhatsApp(whatsapp, `${mensagem}\n\nVi em: ${url}`);
   return (
     <section className="bg-pili-safety px-6 py-14 lg:px-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">

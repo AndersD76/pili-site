@@ -1,6 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
+import { SITE_URL } from "@/lib/constants";
+import { linkWhatsApp } from "@/lib/whatsapp";
 import { useCookieConsent } from "./cookie-banner";
 import { WhatsAppIcon } from "./brand-icons";
 import { Giorgia } from "./giorgia";
@@ -17,12 +20,17 @@ import { useRodapeVisivel } from "./use-rodape-visivel";
  */
 export function FloatingWidgets({ whatsapp }: { whatsapp: string }) {
   const t = useTranslations("floating");
+  const tw = useTranslations("whatsapp");
+  const pathname = usePathname();
   const consent = useCookieConsent();
   const rodapeVisivel = useRodapeVisivel();
 
-  const url = `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
-    t("whatsappMessage"),
-  )}`;
+  // O botão aparece em todas as páginas: a página de origem vai junto para o
+  // comercial saber o que a pessoa estava vendo.
+  const url = linkWhatsApp(
+    whatsapp,
+    `${tw("geral")}\n\n${tw("pagina", { url: `${SITE_URL}${pathname}` })}`,
+  );
 
   return (
     // `contents` não cria caixa própria: os filhos seguem `fixed` em relação à

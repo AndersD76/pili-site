@@ -370,7 +370,7 @@ export default async function MunicipioPage({
         texto={`A engenharia da PILI dimensiona o tombador e a moega para a safra de ${m.nome} a partir destes números.`}
         hrefCalculadora={`/calculadora?produto=${principal === "arroz" || principal === "feijao" ? "soja" : principal}&veiculo=bitrem`}
         whatsapp={settings.whatsapp}
-        mensagem={`Olá! Quero planejar a recepção de grãos para uma unidade em ${m.nome} (${m.uf}).`}
+        mensagem={`Olá! Vim pelo site da PILI. Quero planejar a recepção de grãos para uma unidade em ${m.nome} (${m.uf}).`}
         path={path}
       />
     </>

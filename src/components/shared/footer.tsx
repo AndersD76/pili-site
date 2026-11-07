@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { getSiteSettings, redesSociais } from "@/lib/site-settings";
+import { linkWhatsApp } from "@/lib/whatsapp";
 import { getFiliais, pontosDoMapa } from "@/lib/filiais";
 import { ICONE_POR_REDE } from "@/components/shared/brand-icons";
 import { MapaUnidades } from "@/components/shared/mapa-unidades";
@@ -31,6 +32,7 @@ const COMPANY_LINKS = [
 
 export async function Footer() {
   const t = await getTranslations("footer");
+  const tw = await getTranslations("whatsapp");
   const locale = await getLocale();
   const [settings, filiais] = await Promise.all([
     getSiteSettings(),
@@ -206,7 +208,7 @@ export async function Footer() {
               </li>
               <li>
                 <a
-                  href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`}
+                  href={linkWhatsApp(settings.whatsapp, tw("geral"))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono text-sm text-pili-mist transition-colors hover:text-pili-white"

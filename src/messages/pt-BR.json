@@ -149,7 +149,6 @@
     "autoReply": "Obrigado pela sua mensagem! Para um atendimento mais rápido, fale pelo WhatsApp ou solicite um orçamento.",
     "placeholder": "Digite sua mensagem...",
     "send": "Enviar mensagem",
-    "whatsappMessage": "Olá, gostaria de informações sobre os tombadores PILI.",
     "actions": {
       "produtos": "Conhecer produtos",
       "orcamento": "Solicitar orçamento",
@@ -159,8 +158,12 @@
     }
   },
   "floating": {
-    "whatsappLabel": "Falar no WhatsApp",
-    "whatsappMessage": "Olá, gostaria de informações sobre os tombadores PILI."
+    "whatsappLabel": "Falar no WhatsApp"
+  },
+  "whatsapp": {
+    "geral": "Olá! Vim pelo site da PILI e gostaria de informações sobre os tombadores.",
+    "orcamento": "Olá! Vim pelo site da PILI e gostaria de solicitar um orçamento.",
+    "pagina": "Vi em: {url}"
   },
   "cookies": {
     "text": "Usamos cookies essenciais para o funcionamento do site. Com sua autorização, usamos também cookies de análise para entender como o site é usado. Você pode recusar sem perder nenhuma funcionalidade — veja a",
@@ -364,7 +367,6 @@
     "projectData": "Dados do projeto",
     "projectDataText": "Campos marcados com * são obrigatórios. Quanto mais detalhes informar, mais precisa será a proposta.",
     "otherChannel": "Prefere outro canal?",
-    "whatsappMessage": "Olá, gostaria de solicitar um orçamento.",
     "emailSubject": "Solicitação de orçamento"
   },
   "catalogo": {

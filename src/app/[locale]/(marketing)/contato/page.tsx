@@ -10,6 +10,7 @@ import {
 } from "@/lib/site-settings";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { LeadForm } from "@/components/marketing/lead-form";
+import { linkWhatsApp } from "@/lib/whatsapp";
 import { Phone, Mail, MapPin, MessageCircle } from "lucide-react";
 
 export async function generateMetadata({
@@ -31,6 +32,7 @@ export async function generateMetadata({
 function contactChannels(
   s: SiteSettingsData,
   rotulo: (chave: string) => string,
+  mensagemWhatsApp: string,
 ) {
   return [
     {
@@ -43,7 +45,7 @@ function contactChannels(
       icon: MessageCircle,
       label: rotulo("whatsapp"),
       value: s.whatsapp,
-      href: `https://wa.me/${s.whatsapp.replace(/[^0-9]/g, "")}`,
+      href: linkWhatsApp(s.whatsapp, mensagemWhatsApp),
     },
     {
       icon: Mail,
@@ -125,7 +127,11 @@ export default async function ContatoPage({
 
             {/* Channels */}
             <div className="mt-8 space-y-6">
-              {contactChannels(settings, (chave) => t(`contato.${chave}`)).map((channel) => (
+              {contactChannels(
+                settings,
+                (chave) => t(`contato.${chave}`),
+                t("whatsapp.geral"),
+              ).map((channel) => (
                 <a
                   key={channel.label}
                   href={channel.href}

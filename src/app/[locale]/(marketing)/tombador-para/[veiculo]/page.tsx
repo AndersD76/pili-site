@@ -186,7 +186,7 @@ export default async function VeiculoPage({ params }: { params: Promise<Params> 
         texto="Informe volume diário e produto na calculadora e receba a recomendação de modelo."
         hrefCalculadora={`/calculadora?produto=soja&veiculo=${veiculo}`}
         whatsapp={settings.whatsapp}
-        mensagem={`Olá! Preciso de um tombador para descarregar ${NOME_VEICULO[veiculo]}.`}
+        mensagem={`Olá! Vim pelo site da PILI. Preciso de um tombador para descarregar ${NOME_VEICULO[veiculo]}.`}
         path={path}
       />
     </>
