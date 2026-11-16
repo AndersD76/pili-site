@@ -7,9 +7,10 @@ import { generatePageMetadata,
 } from "@/lib/seo";
 import { getSiteSettings, anosDeMercado } from "@/lib/site-settings";
 import { getMarcosHistoria } from "@/lib/conteudo-editavel";
-import { ShieldCheck, HardHat, Lightbulb, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AnimateOnScroll } from "@/components/shared/animate-on-scroll";
 import { StatsBand } from "@/components/marketing/stats-band";
+import { ValoresEmpresa } from "@/components/marketing/valores-empresa";
 
 export async function generateMetadata({
   params,
@@ -44,12 +45,6 @@ const TIMELINE = [
   { year: "2017", key: "paranagua" },
   { year: "2020", key: "ecossistema" },
   { year: null, key: "global" },
-] as const;
-
-const VALUES = [
-  { icon: ShieldCheck, key: "qualidade" },
-  { icon: HardHat, key: "seguranca" },
-  { icon: Lightbulb, key: "inovacao" },
 ] as const;
 
 const AREAS = ["engenharia", "producao", "posVenda"] as const;
@@ -193,21 +188,7 @@ export default async function EmpresaPage({
               {t("empresa.ourValues")}
             </h2>
           </AnimateOnScroll>
-          <div className="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {VALUES.map((value, i) => (
-              <AnimateOnScroll key={value.key} delay={i * 0.1}>
-                <div className="border-t-2 border-t-pili-safety bg-pili-white p-8">
-                  <value.icon className="h-10 w-10 text-pili-safety" />
-                  <h3 className="mt-4 font-display text-xl font-bold uppercase text-pili-black">
-                    {t(`empresa.pillars.${value.key}.title`)}
-                  </h3>
-                  <p className="mt-3 leading-relaxed text-pili-concrete">
-                    {t(`empresa.pillars.${value.key}.text`)}
-                  </p>
-                </div>
-              </AnimateOnScroll>
-            ))}
-          </div>
+          <ValoresEmpresa />
         </div>
       </section>
 

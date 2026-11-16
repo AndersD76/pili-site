@@ -27,6 +27,57 @@ const CERTS = [
 ] as const;
 
 type Cert = (typeof CERTS)[number];
+export type ChaveCertificacao = Cert["key"];
+
+/**
+ * Conteúdo de uma certificação dentro do modal. Também é usado pelos valores
+ * da página Empresa, que abrem o mesmo detalhe.
+ */
+export function ItensCertificacao({ chave }: { chave: ChaveCertificacao }) {
+  const t = useTranslations();
+  const cert = CERTS.find((c) => c.key === chave)!;
+
+  return (
+    <>
+      {/* A ISO 9001 abre com a política e os objetivos da qualidade — é o
+          documento que a norma exige que seja público. */}
+      {chave === "iso" && (
+        <div className="border-l-2 border-pili-safety bg-pili-paper p-4">
+          <h3 className="font-display text-sm font-bold uppercase text-pili-black">
+            {t("certificacoes.iso.politicaTitulo")}
+          </h3>
+          <p className="mt-2 text-sm leading-relaxed text-pili-iron">
+            {t("certificacoes.iso.politica")}
+          </p>
+
+          <h3 className="mt-5 font-display text-sm font-bold uppercase text-pili-black">
+            {t("certificacoes.iso.objetivosTitulo")}
+          </h3>
+          <ul className="mt-2 space-y-1.5">
+            {(["o1", "o2", "o3", "o4"] as const).map((o) => (
+              <li key={o} className="flex gap-2 text-sm text-pili-iron">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-pili-safety" />
+                {t(`certificacoes.iso.${o}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <ul className="space-y-2.5">
+        {Array.from({ length: cert.itens }, (_, i) => (
+          <li
+            key={i}
+            className="flex gap-3 text-sm leading-relaxed text-pili-concrete"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-pili-success" />
+            {t(`certificacoes.${chave}.i${i + 1}`)}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
 
 export function CertificationsBand() {
   const t = useTranslations();
@@ -78,45 +129,7 @@ export function CertificationsBand() {
                 </div>
               </DialogHeader>
 
-              {/* A ISO 9001 abre com a política e os objetivos da qualidade —
-                  é o documento que a norma exige que seja público. */}
-              {aberta.key === "iso" && (
-                <div className="border-l-2 border-pili-safety bg-pili-paper p-4">
-                  <h3 className="font-display text-sm font-bold uppercase text-pili-black">
-                    {t("certificacoes.iso.politicaTitulo")}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-pili-iron">
-                    {t("certificacoes.iso.politica")}
-                  </p>
-
-                  <h3 className="mt-5 font-display text-sm font-bold uppercase text-pili-black">
-                    {t("certificacoes.iso.objetivosTitulo")}
-                  </h3>
-                  <ul className="mt-2 space-y-1.5">
-                    {(["o1", "o2", "o3", "o4"] as const).map((chave) => (
-                      <li
-                        key={chave}
-                        className="flex gap-2 text-sm text-pili-iron"
-                      >
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-pili-safety" />
-                        {t(`certificacoes.iso.${chave}`)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <ul className="space-y-2.5">
-                {Array.from({ length: aberta.itens }, (_, i) => (
-                  <li
-                    key={i}
-                    className="flex gap-3 text-sm leading-relaxed text-pili-concrete"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-pili-success" />
-                    {t(`certificacoes.${aberta.key}.i${i + 1}`)}
-                  </li>
-                ))}
-              </ul>
+              <ItensCertificacao chave={aberta.key} />
 
               <Link
                 href="/certificacoes"
