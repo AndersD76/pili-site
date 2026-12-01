@@ -19,7 +19,6 @@ import {
   LayoutGrid,
   Milestone,
   PanelTop,
-  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -35,7 +34,6 @@ const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Leads", href: "/admin/leads", icon: Users },
   { label: "Manutenção", href: "/admin/manutencao", icon: Wrench },
-  { label: "Portal Pili", href: "/admin/portal-pili", icon: RefreshCw },
   {
     label: "Candidaturas",
     href: "/admin/candidaturas",
