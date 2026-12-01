@@ -445,6 +445,16 @@ model ClientEquipment {
   installedAt      DateTime? @db.Timestamptz(3)
   installedAddress String?
   warrantyEndsAt   DateTime? @db.Timestamptz(3)
+  /// Número da OPD no Portal Pili (`opds.numero`, ex.: `2302026`).
+  ///
+  /// Chave da integração: no Portal uma OPD é sempre uma máquina, então
+  /// sincronizar a mesma OPD de novo atualiza este registro em vez de criar
+  /// outro. Nulo nos equipamentos cadastrados à mão.
+  opdNumero        String?        @unique
+  /// `TOMBADOR` ou `COLETOR`, como a OPD registra.
+  tipoProduto      String?
+  /// Última vez que a integração com o Portal Pili gravou este registro.
+  sincronizadoEm   DateTime?      @db.Timestamptz(3)
   /// Solicitações de manutenção abertas pelo cliente no portal.
   maintenance      MaintenanceRequest[]
   documents        EquipmentDocument[]
@@ -472,10 +482,52 @@ model EquipmentDocument {
   data        Bytes
   mimeType    String
   size        Int
+  /// `arquivos.id` no Portal Pili, quando o documento veio de lá.
+  ///
+  /// Uma nova sincronização reconhece o desenho que já tem e não o baixa de
+  /// novo; o que sumiu da OPD (revisão trocada pela engenharia) sai daqui.
+  origemArquivoId String?
   equipment   ClientEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
   createdAt   DateTime        @default(now()) @db.Timestamptz(3)
 
+  @@unique([equipmentId, origemArquivoId])
   @@index([equipmentId])
+}
+
+/// Resultado da última sincronização de uma OPD vinda do Portal Pili.
+enum SincronizacaoStatus {
+  /// Cliente, equipamento e desenhos gravados.
+  SINCRONIZADA
+  /// Falta dado no Portal (cliente sem e-mail, equipamento sem cliente…).
+  /// Repetir não resolve: alguém precisa completar o cadastro lá.
+  PENDENTE
+  /// Falha técnica (Portal fora do ar, arquivo que não baixou). O Portal
+  /// reenvia o aviso sozinho; o painel também permite tentar de novo.
+  ERRO
+}
+
+/// Uma OPD finalizada no Portal Pili e o que aconteceu ao trazê-la para cá.
+///
+/// Existe para o painel mostrar o que não entrou e por quê — sem isto, uma OPD
+/// de cliente sem e-mail simplesmente não apareceria em lugar nenhum.
+model SincronizacaoOpd {
+  id           String              @id @default(cuid())
+  numeroOpd    String              @unique
+  status       SincronizacaoStatus
+  motivo       String?             @db.Text
+  /// `OPD_FINALIZADA`, `EQUIPAMENTO_INSTALADO` ou `MANUAL` (painel).
+  ultimoEvento String?
+  tentativas   Int                 @default(0)
+  clienteNome  String?
+  userId       String?
+  equipmentId  String?
+  /// A conta do cliente nasceu desta OPD. Avisa o comercial que ainda falta
+  /// gerar a senha provisória e repassar.
+  contaCriada  Boolean             @default(false)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@index([status, updatedAt])
 }
 
 /// Motivo do chamado.

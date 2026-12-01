@@ -40,10 +40,12 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Senhas temporarias dos clientes, geradas por scripts/sync-clientes-portal.mjs.
+# Senhas temporarias dos clientes, geradas pelo antigo scripts/sync-clientes-portal.mjs.
 # O arquivo sai em texto puro; nao pode entrar no repositorio.
 scripts/credenciais-clientes.csv
 scripts/clientes-sem-email.csv
+# Backup com dados pessoais de clientes, gerado por scripts/limpar-portal-cliente.mjs.
+scripts/backup-portal-cliente-*.json
 
 # Fotos originais da fabrica: 4000x6000, ~3MB cada. Nao entram no repositorio
 # nem no deploy — o site serve as derivadas otimizadas de public/images/blog/,

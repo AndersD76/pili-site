@@ -39,7 +39,12 @@ export default async function DocumentosPage() {
   const equipment = await db.clientEquipment.findMany({
     where: { userId: session.user.id },
     include: {
-      documents: { orderBy: { createdAt: "desc" } },
+      // Sem `data`: a lista não precisa dos bytes, e com os desenhos das OPDs
+      // seriam megabytes por visita. O download busca o arquivo pela rota.
+      documents: {
+        select: { id: true, type: true, title: true, filename: true, size: true },
+        orderBy: { createdAt: "desc" },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
