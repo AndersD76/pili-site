@@ -1,4 +1,7 @@
 import { requirePortalAuth, STAFF_ROLES } from "@/lib/auth-guard";
+import { db } from "@/lib/db";
+import { logError } from "@/lib/prisma-errors";
+import { avisoVisivel } from "@/lib/portal-cliente";
 import { redirect } from "next/navigation";
 import { PortalSidebar } from "@/components/portal/sidebar";
 import { PortalTopBar } from "@/components/portal/top-bar";
@@ -22,11 +25,22 @@ export default async function PortalDashboardLayout({
     redirect("/portal/trocar-senha");
   }
 
+  // Número ao lado de "Avisos" no menu. Falha aqui não pode derrubar o portal.
+  const avisosNaoLidos = await db.customerNotice
+    .count({
+      where: { ...avisoVisivel(session.user.id), resolvidoEm: null, lidoEm: null },
+    })
+    .catch((err: unknown) => {
+      logError("PORTAL_CONTADOR_AVISOS", err);
+      return 0;
+    });
+
   return (
     <div className="min-h-screen bg-pili-paper">
-      <PortalSidebar />
+      <PortalSidebar avisosNaoLidos={avisosNaoLidos} />
       <div className="lg:pl-64">
         <PortalTopBar
+          avisosNaoLidos={avisosNaoLidos}
           user={{
             name: session.user.name,
             email: session.user.email,

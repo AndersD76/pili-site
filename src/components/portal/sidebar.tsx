@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   LayoutDashboard,
   HardDrive,
   FileText,
@@ -23,15 +24,18 @@ import {
 const navItems = [
   { label: "Painel", href: "/portal", icon: LayoutDashboard },
   { label: "Equipamentos", href: "/portal/equipamentos", icon: HardDrive },
+  { label: "Avisos", href: "/portal/avisos", icon: Bell },
   { label: "Documentos", href: "/portal/documentos", icon: FileText },
 ] as const;
 
 function NavLink({
   item,
   isActive,
+  contador = 0,
 }: {
   item: (typeof navItems)[number];
   isActive: boolean;
+  contador?: number;
 }) {
   const Icon = item.icon;
   return (
@@ -46,11 +50,21 @@ function NavLink({
     >
       <Icon className="size-5 shrink-0" />
       {item.label}
+      {contador > 0 && (
+        <span className="ml-auto rounded-full bg-pili-safety px-2 py-0.5 text-xs font-semibold text-pili-white">
+          {contador > 99 ? "99+" : contador}
+        </span>
+      )}
     </Link>
   );
 }
 
-function SidebarNav() {
+/** Avisos em aberto ainda não lidos, para o número ao lado do menu. */
+interface ContadoresProps {
+  avisosNaoLidos?: number;
+}
+
+function SidebarNav({ avisosNaoLidos = 0 }: ContadoresProps) {
   const pathname = usePathname();
 
   function isActive(href: string) {
@@ -61,7 +75,12 @@ function SidebarNav() {
   return (
     <nav className="flex flex-col gap-1 px-3">
       {navItems.map((item) => (
-        <NavLink key={item.href} item={item} isActive={isActive(item.href)} />
+        <NavLink
+          key={item.href}
+          item={item}
+          isActive={isActive(item.href)}
+          contador={item.href === "/portal/avisos" ? avisosNaoLidos : 0}
+        />
       ))}
       <div className="my-4 border-t border-pili-mist" />
       <Link
@@ -75,7 +94,7 @@ function SidebarNav() {
   );
 }
 
-export function PortalSidebar() {
+export function PortalSidebar({ avisosNaoLidos = 0 }: ContadoresProps) {
   return (
     <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-pili-mist bg-pili-white">
       <div className="flex h-20 items-center gap-3 px-6 border-b border-pili-mist">
@@ -91,13 +110,13 @@ export function PortalSidebar() {
         <p className="mb-2 px-6 font-mono text-[10px] font-semibold uppercase tracking-widest text-pili-concrete">
           Portal do Cliente
         </p>
-        <SidebarNav />
+        <SidebarNav avisosNaoLidos={avisosNaoLidos} />
       </div>
     </aside>
   );
 }
 
-export function PortalMobileSidebar() {
+export function PortalMobileSidebar({ avisosNaoLidos = 0 }: ContadoresProps) {
   const pathname = usePathname();
 
   function isActive(href: string) {
@@ -134,6 +153,7 @@ export function PortalMobileSidebar() {
               key={item.href}
               item={item}
               isActive={isActive(item.href)}
+              contador={item.href === "/portal/avisos" ? avisosNaoLidos : 0}
             />
           ))}
         </nav>

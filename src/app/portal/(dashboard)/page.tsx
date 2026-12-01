@@ -5,9 +5,21 @@ import Link from "next/link";
 import {
   HardDrive,
   ArrowRight,
+  Bell,
+  CalendarClock,
   Package,
   Wrench,
 } from "lucide-react";
+import { formatDate } from "@/lib/datetime";
+import { ordenarAvisos } from "@/lib/integracao-portal/diff";
+import {
+  avisoVisivel,
+  equipamentoVisivel,
+  NIVEL_AVISO,
+} from "@/lib/portal-cliente";
+
+/** Avisos em aberto mostrados no painel; o resto fica em /portal/avisos. */
+const AVISOS_NO_PAINEL = 5;
 
 export default async function PortalDashboardPage() {
   const session = await auth();
@@ -19,10 +31,34 @@ export default async function PortalDashboardPage() {
 
   if (!user) redirect("/portal/login");
 
-  const equipment = await db.clientEquipment.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-  });
+  const [equipment, avisosAbertos] = await Promise.all([
+    db.clientEquipment.findMany({
+      where: equipamentoVisivel(session.user.id),
+      orderBy: { createdAt: "desc" },
+    }),
+    db.customerNotice.findMany({
+      where: { ...avisoVisivel(session.user.id), resolvidoEm: null },
+      select: {
+        id: true,
+        nivel: true,
+        titulo: true,
+        data: true,
+        lidoEm: true,
+        equipment: { select: { productName: true } },
+      },
+      take: 300,
+    }),
+  ]);
+
+  // Urgentes e de atenção primeiro: é o que o cliente precisa ver ao entrar.
+  const avisos = ordenarAvisos(avisosAbertos);
+
+  // A preventiva mais próxima entre os equipamentos com plano.
+  const proximaPreventiva = equipment
+    .filter((eq) => eq.preventivaProxima)
+    .sort(
+      (a, b) => a.preventivaProxima!.getTime() - b.preventivaProxima!.getTime(),
+    )[0];
 
   const warrantyActive = equipment.filter(
     (eq) => eq.warrantyEndsAt && eq.warrantyEndsAt > new Date()
@@ -51,6 +87,82 @@ export default async function PortalDashboardPage() {
             </p>
           )}
         </div>
+
+        {/* Avisos e próxima preventiva */}
+        {(avisos.length > 0 || proximaPreventiva) && (
+          <div className="mb-10 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {avisos.length > 0 && (
+              <div className="rounded-lg border border-pili-mist bg-pili-white p-5 sm:p-6 lg:col-span-2">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 font-display text-lg font-bold text-pili-graphite">
+                    <Bell className="h-5 w-5 text-pili-concrete" />
+                    Avisos
+                  </h2>
+                  <Link
+                    href="/portal/avisos"
+                    className="flex items-center gap-1 text-sm font-medium text-pili-safety hover:text-pili-safety-deep"
+                  >
+                    Ver todos
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+                <ul className="divide-y divide-pili-mist">
+                  {avisos.slice(0, AVISOS_NO_PAINEL).map((a) => {
+                    const nivel = NIVEL_AVISO[a.nivel] ?? NIVEL_AVISO.INFO!;
+                    return (
+                      <li key={a.id} className="py-3 first:pt-0 last:pb-0">
+                        <Link href="/portal/avisos" className="block">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${nivel.cor}`}
+                            >
+                              {nivel.rotulo}
+                            </span>
+                            <span
+                              className={`text-sm text-pili-graphite ${a.lidoEm ? "" : "font-semibold"}`}
+                            >
+                              {a.titulo}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-pili-concrete">
+                            {formatDate(a.data)}
+                            {a.equipment && ` · ${a.equipment.productName}`}
+                          </p>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {proximaPreventiva?.preventivaProxima && (
+              <Link
+                href={`/portal/equipamentos/${proximaPreventiva.id}`}
+                className="flex flex-col justify-between rounded-lg border border-pili-mist bg-pili-white p-5 transition-colors hover:border-pili-safety sm:p-6"
+              >
+                <div className="flex items-center gap-2 text-sm font-medium text-pili-concrete">
+                  <CalendarClock className="h-5 w-5" />
+                  Próxima preventiva
+                </div>
+                <p
+                  className={`mt-3 font-display text-2xl font-bold ${
+                    proximaPreventiva.preventivaProxima < new Date()
+                      ? "text-red-700"
+                      : "text-pili-graphite"
+                  }`}
+                >
+                  {formatDate(proximaPreventiva.preventivaProxima)}
+                </p>
+                <p className="mt-1 text-sm text-pili-concrete">
+                  {proximaPreventiva.productName}
+                  {proximaPreventiva.preventivaProxima < new Date() &&
+                    " · vencida"}
+                </p>
+              </Link>
+            )}
+          </div>
+        )}
 
         {/* Stats cards row */}
         <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

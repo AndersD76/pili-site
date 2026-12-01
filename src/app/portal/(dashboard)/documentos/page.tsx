@@ -3,6 +3,7 @@ import { FileText, Download, HardDrive } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
+import { equipamentoVisivel } from "@/lib/portal-cliente";
 
 export const metadata: Metadata = {
   title: "Documentos",
@@ -37,9 +38,14 @@ export default async function DocumentosPage() {
   if (!session?.user) redirect("/portal/login");
 
   const equipment = await db.clientEquipment.findMany({
-    where: { userId: session.user.id },
+    where: equipamentoVisivel(session.user.id),
     include: {
-      documents: { orderBy: { createdAt: "desc" } },
+      // Sem `data`: a lista não precisa dos bytes, e com os desenhos vindos do
+      // Portal seriam megabytes por visita. O download busca pela rota.
+      documents: {
+        select: { id: true, type: true, title: true, filename: true, size: true },
+        orderBy: { createdAt: "desc" },
+      },
     },
     orderBy: { createdAt: "desc" },
   });

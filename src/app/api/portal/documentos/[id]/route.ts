@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { equipamentoVisivel } from "@/lib/portal-cliente";
 
 export const runtime = "nodejs";
 
@@ -18,7 +19,7 @@ export async function GET(
   const doc = await db.equipmentDocument.findFirst({
     where: {
       id,
-      equipment: { userId: session.user.id },
+      equipment: equipamentoVisivel(session.user.id),
     },
   });
 
