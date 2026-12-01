@@ -53,6 +53,9 @@ function corpo(t: TicketPortal) {
     contato_nome: t.contactName,
     contato_telefone: t.contactPhone,
     origem: "SITE_CLIENTE",
+    // Chave de idempotência: o reenvio de um chamado que o Portal recebeu mas
+    // não confirmou a tempo devolve o ticket existente em vez de abrir outro.
+    chamado_id: t.id,
   };
 }
 
