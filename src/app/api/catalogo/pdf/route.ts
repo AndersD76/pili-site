@@ -141,6 +141,10 @@ type ProdutosDoBanco = Awaited<ReturnType<typeof buscarProdutos>>;
  * O catálogo é só para folhear na página do catálogo. Aberto direto numa aba
  * (ou num iframe), o navegador mostraria o PDF com o botão de salvar: aí volta
  * para a página. O folheto busca o PDF por fetch, que não é navegação.
+ *
+ * O destino vai relativo: atrás do proxy do Railway, `request.url` traz o
+ * endereço interno do container (localhost:8080), e o redirecionamento
+ * absoluto mandava o visitante para lá.
  */
 const NAVEGACAO = new Set(["document", "iframe", "frame", "embed", "object"]);
 
@@ -148,7 +152,10 @@ export async function GET(request: Request) {
   const destino = request.headers.get("sec-fetch-dest");
   if (destino && NAVEGACAO.has(destino)) {
     const locale = new URL(request.url).searchParams.get("locale") === "es" ? "es" : "pt-BR";
-    return NextResponse.redirect(new URL(`/${locale}/catalogo`, request.url), 303);
+    return new NextResponse(null, {
+      status: 303,
+      headers: { Location: `/${locale}/catalogo` },
+    });
   }
 
   // Só para quem confirmou o WhatsApp na página do catálogo: sem isso, o
