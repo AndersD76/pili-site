@@ -17,7 +17,6 @@ import { CAMPO_ARMADILHA } from "@/lib/armadilha";
 import { mascaraTelefoneBR } from "@/lib/telefone";
 import { mascaraDocumento } from "@/lib/documento";
 import { buscarEmpresaPeloCnpj } from "@/lib/empresa-pelo-cnpj";
-import { linkWhatsApp } from "@/lib/whatsapp";
 import {
   CampoArmadilha,
   lerArmadilha,
@@ -34,22 +33,18 @@ const PAISES = ["BR", "PY", "AR", "UY", "BO", "CO", "PE", "US"] as const;
 
 /** O pedido em andamento sobrevive à ida ao app do WhatsApp e ao recarregar. */
 const CHAVE_PEDIDO = "pili-catalogo-pedido";
-/** De quanto em quanto tempo a página pergunta se o código chegou. */
+/** De quanto em quanto tempo a página pergunta se a pessoa já confirmou. */
 const INTERVALO_MS = 4_000;
 
 interface Pedido {
-  codigo: string;
-  /** Número do robô, só dígitos com DDI. */
-  numero: string;
   token: string;
+  /** O WhatsApp para onde a confirmação foi, como a pessoa digitou. */
+  telefone: string;
   expira: number;
 }
 
-function numeroLegivel(numero: string): string {
-  return numero.startsWith("55") && numero.length >= 12
-    ? `+55 ${mascaraTelefoneBR(numero)}`
-    : `+${numero}`;
-}
+/** O que impede a liberação depois do envio; a chave do texto na tradução. */
+type Problema = "expirado" | "recusado" | "naoEntregue";
 
 /**
  * Catálogo liberado só depois da confirmação pelo WhatsApp.
@@ -57,9 +52,10 @@ function numeroLegivel(numero: string): string {
  * Os leads do catálogo chegavam sem telefone, sem documento e com qualquer
  * e-mail, e o comercial não conseguia esquentar nenhum. Agora são três passos:
  * os dados (conferidos no servidor — e-mail com domínio real, CNPJ na Receita),
- * o código que o visitante manda do próprio WhatsApp para a PILI, e o
- * catálogo. O lead só é gravado no segundo passo, com o número confirmado, e a
- * conversa fica aberta no WhatsApp da PILI. Ver `lib/catalogo-liberacao.ts`.
+ * a confirmação no WhatsApp — a PILI manda uma mensagem ao número informado e
+ * a pessoa toca em Confirmar no celular — e o catálogo, que abre aqui na
+ * página. Só o dono do número confirma; o lead só é gravado nesse momento, e a
+ * conversa fica aberta no WhatsApp do Comercial. Ver `lib/catalogo-liberacao.ts`.
  */
 export default function CatalogoPage() {
   const t = useTranslations();
@@ -67,12 +63,13 @@ export default function CatalogoPage() {
   const locale = useLocale();
   const emPortugues = locale === "pt-BR";
 
-  const [etapa, setEtapa] = useState<"dados" | "codigo" | "liberado">("dados");
+  const [etapa, setEtapa] = useState<"dados" | "whatsapp" | "liberado">("dados");
   const [status, setStatus] = useState<
     "idle" | "loading" | "error" | "indisponivel"
   >("idle");
   const [pedido, setPedido] = useState<Pedido | null>(null);
-  const [expirado, setExpirado] = useState(false);
+  const [problema, setProblema] = useState<Problema | null>(null);
+  const [reenviada, setReenviada] = useState(false);
   /** Razão social achada pelo CNPJ, mostrada embaixo do campo. */
   const [empresaEncontrada, setEmpresaEncontrada] = useState<string | null>(
     null,
@@ -120,7 +117,7 @@ export default function CatalogoPage() {
   });
 
   // Quem já liberou neste navegador (cookie de 30 dias) vai direto ao
-  // catálogo; quem estava no meio da confirmação volta para o código.
+  // catálogo; quem estava no meio da confirmação volta a esperar por ela.
   useEffect(() => {
     let ativo = true;
     fetch("/api/catalogo/liberacao")
@@ -135,7 +132,7 @@ export default function CatalogoPage() {
         const p = salvo ? (JSON.parse(salvo) as Pedido) : null;
         if (p && p.expira > Date.now()) {
           setPedido(p);
-          setEtapa("codigo");
+          setEtapa("whatsapp");
         }
       })
       .catch(() => {});
@@ -144,17 +141,17 @@ export default function CatalogoPage() {
     };
   }, []);
 
-  // Enquanto o código está na tela, pergunta se a mensagem chegou — e na hora
-  // em que o visitante volta do WhatsApp para a página.
+  // Enquanto espera, pergunta se a pessoa já tocou em Confirmar — e na hora
+  // em que ela volta do WhatsApp para a página.
   useEffect(() => {
-    if (etapa !== "codigo" || !pedido) return;
+    if (etapa !== "whatsapp" || !pedido || problema) return;
     let ativo = true;
     let perguntando = false;
 
     async function conferir() {
       if (!ativo || perguntando || !pedido) return;
       if (Date.now() > pedido.expira) {
-        setExpirado(true);
+        setProblema("expirado");
         return;
       }
       perguntando = true;
@@ -166,12 +163,18 @@ export default function CatalogoPage() {
         });
         if (!ativo) return;
         if (res.status === 410) {
-          setExpirado(true);
+          setProblema("expirado");
           return;
         }
         if (!res.ok) return;
-        const d = (await res.json()) as { confirmado?: boolean };
-        if (ativo && d.confirmado) {
+        const d = (await res.json()) as {
+          confirmado?: boolean;
+          situacao?: "recusado" | "nao_entregue";
+        };
+        if (!ativo) return;
+        if (d.situacao === "recusado") setProblema("recusado");
+        if (d.situacao === "nao_entregue") setProblema("naoEntregue");
+        if (d.confirmado) {
           sessionStorage.removeItem(CHAVE_PEDIDO);
           registrarEvento("generate_lead", { formulario: "CATALOGO" });
           setEtapa("liberado");
@@ -195,7 +198,7 @@ export default function CatalogoPage() {
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("focus", aoVoltar);
     };
-  }, [etapa, pedido]);
+  }, [etapa, pedido, problema]);
 
   /**
    * Com um CNPJ válido, busca a razão social e preenche a empresa. Só troca o
@@ -219,12 +222,26 @@ export default function CatalogoPage() {
     }
   }
 
-  async function onSubmit(
-    values: CatalogFormInput,
-    evento?: BaseSyntheticEvent,
-  ) {
-    setStatus("loading");
+  function onSubmit(values: CatalogFormInput, evento?: BaseSyntheticEvent) {
     setUltimosDados(values);
+    return enviarPedido(values, lerArmadilha(evento));
+  }
+
+  /** Manda de novo a mensagem de confirmação, com os mesmos dados. */
+  async function reenviar() {
+    if (!ultimosDados) return;
+    if (await enviarPedido(ultimosDados, "")) setReenviada(true);
+  }
+
+  /**
+   * Pede ao servidor a mensagem de confirmação no WhatsApp. `true` quando ela
+   * saiu e a página passou a esperar o Confirmar.
+   */
+  async function enviarPedido(
+    values: CatalogFormInput,
+    armadilha: string,
+  ): Promise<boolean> {
+    setStatus("loading");
     try {
       const res = await fetch("/api/catalogo/liberacao", {
         method: "POST",
@@ -232,7 +249,7 @@ export default function CatalogoPage() {
         body: JSON.stringify({
           ...values,
           pageUrl: window.location.href,
-          [CAMPO_ARMADILHA]: lerArmadilha(evento),
+          [CAMPO_ARMADILHA]: armadilha,
         }),
       });
       // Recusa do servidor (e-mail sem domínio, CNPJ baixado): a mensagem vai
@@ -245,33 +262,35 @@ export default function CatalogoPage() {
           (i) => typeof i.path?.[0] === "string" && i.message,
         );
         if (porCampo.length > 0) {
+          // A recusa é de um campo: o formulário volta para a pessoa corrigir.
+          setEtapa("dados");
           for (const i of porCampo) {
             setError(i.path![0] as keyof CatalogFormInput, {
               message: i.message,
             });
           }
           setStatus("idle");
-          return;
+          return false;
         }
       }
       if (res.status === 503) {
         setStatus("indisponivel");
-        return;
+        return false;
       }
       if (!res.ok) throw new Error("Failed");
       const p = (await res.json()) as Partial<Pedido>;
-      if (!p.codigo || !p.numero || !p.token || !p.expira) {
-        throw new Error("Failed");
-      }
+      if (!p.token || !p.telefone || !p.expira) throw new Error("Failed");
       const novo = p as Pedido;
       sessionStorage.setItem(CHAVE_PEDIDO, JSON.stringify(novo));
-      registrarEvento("catalogo_codigo", { idioma: locale });
+      registrarEvento("catalogo_confirmacao", { idioma: locale });
       setPedido(novo);
-      setExpirado(false);
+      setProblema(null);
       setStatus("idle");
-      setEtapa("codigo");
+      setEtapa("whatsapp");
+      return true;
     } catch {
       setStatus("error");
+      return false;
     }
   }
 
@@ -279,7 +298,9 @@ export default function CatalogoPage() {
   function corrigirDados() {
     sessionStorage.removeItem(CHAVE_PEDIDO);
     setPedido(null);
-    setExpirado(false);
+    setProblema(null);
+    setReenviada(false);
+    setStatus("idle");
     setEtapa("dados");
     if (ultimosDados) reset(ultimosDados);
   }
@@ -332,7 +353,7 @@ export default function CatalogoPage() {
             </div>
           )}
 
-          {etapa === "codigo" && pedido && (
+          {etapa === "whatsapp" && pedido && (
             /* Confirmação pelo WhatsApp */
             <div className="border border-pili-mist p-8 lg:p-10">
               <div className="flex items-center gap-4">
@@ -342,61 +363,57 @@ export default function CatalogoPage() {
                     {t("catalogo.confirmarTitulo")}
                   </h2>
                   <p className="mt-1 text-sm text-pili-concrete">
-                    {t("catalogo.confirmarTexto")}
+                    {t("catalogo.confirmarTexto", { telefone: pedido.telefone })}
                   </p>
                 </div>
               </div>
 
-              {expirado ? (
+              {problema ? (
                 <p className="mt-8 text-sm text-pili-danger">
-                  {t("catalogo.expirado")}
+                  {t(`catalogo.${problema}`)}
                 </p>
               ) : (
-                <>
-                  <p className="mt-8 text-center font-mono text-3xl font-bold tracking-widest text-pili-black sm:text-4xl">
-                    PILI-{pedido.codigo}
-                  </p>
-                  <div className="mt-6 flex justify-center">
-                    <a
-                      href={linkWhatsApp(
-                        pedido.numero,
-                        t("catalogo.mensagemWhatsapp", {
-                          codigo: `PILI-${pedido.codigo}`,
-                        }),
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() =>
-                        registrarEvento("whatsapp_click", {
-                          origem: "catalogo_codigo",
-                        })
-                      }
-                      className="inline-flex items-center gap-2 bg-pili-safety px-8 py-4 text-sm font-semibold uppercase tracking-wider text-pili-white transition-colors hover:bg-pili-safety-deep"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      {t("catalogo.enviarWhatsapp")}
-                    </a>
-                  </div>
-                  <p className="mt-6 flex items-center justify-center gap-2 text-sm text-pili-concrete">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    {t("catalogo.aguardando")}
-                  </p>
-                  <p className="mt-4 text-center text-xs text-pili-concrete">
-                    {t("catalogo.dicaComputador", {
-                      codigo: `PILI-${pedido.codigo}`,
-                      numero: numeroLegivel(pedido.numero),
-                    })}
-                  </p>
-                </>
+                <p className="mt-8 flex items-center justify-center gap-2 text-sm text-pili-concrete">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {t("catalogo.aguardando")}
+                </p>
               )}
 
-              <button
-                type="button"
-                onClick={corrigirDados}
-                className="mt-8 text-sm text-pili-concrete underline underline-offset-2 hover:text-pili-black"
-              >
-                {t("catalogo.corrigir")}
-              </button>
+              {status === "indisponivel" && (
+                <p className="mt-4 text-sm text-pili-danger">
+                  {t("catalogo.indisponivel")}
+                </p>
+              )}
+              {status === "error" && (
+                <p className="mt-4 text-sm text-pili-danger">
+                  {t("catalogo.sendError")}
+                </p>
+              )}
+
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                {/* Recusado pelo dono do número: reenviar para ele não adianta. */}
+                {ultimosDados && problema !== "recusado" && (
+                  <button
+                    type="button"
+                    onClick={reenviar}
+                    disabled={status === "loading"}
+                    className="text-pili-concrete underline underline-offset-2 hover:text-pili-black disabled:opacity-50"
+                  >
+                    {status === "loading"
+                      ? t("forms.sending")
+                      : reenviada
+                        ? t("catalogo.reenviada")
+                        : t("catalogo.reenviar")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={corrigirDados}
+                  className="text-pili-concrete underline underline-offset-2 hover:text-pili-black"
+                >
+                  {t("catalogo.corrigir")}
+                </button>
+              </div>
             </div>
           )}
 

@@ -13,7 +13,7 @@ type Evento =
   | "generate_lead"
   | "whatsapp_click"
   | "catalogo_folhear"
-  | "catalogo_codigo"
+  | "catalogo_confirmacao"
   | "calculadora_calcular";
 
 type Parametros = Record<string, string | number | undefined>;

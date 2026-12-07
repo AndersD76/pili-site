@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { criarPedido, lerPedido, valorDoCookie, cookieValido, MINUTOS_DO_CODIGO } =
+const { criarPedido, lerPedido, valorDoCookie, cookieValido, MINUTOS_PARA_CONFIRMAR } =
   await import("./catalogo-liberacao");
 
 const dados = {
@@ -18,19 +18,20 @@ beforeAll(() => {
 });
 
 describe("pedido de liberação do catálogo", () => {
-  it("gera código de 6 dígitos e prazo de 30 minutos, e o pedido volta inteiro", () => {
+  it("gera identificador novo e prazo de 30 minutos, e o pedido volta inteiro", () => {
     const agora = 1_000_000;
     const p = criarPedido(dados, agora);
-    expect(p.codigo).toMatch(/^\d{6}$/);
-    expect(p.expira).toBe(agora + MINUTOS_DO_CODIGO * 60_000);
-    expect(lerPedido(p.token)).toEqual({ dados, codigo: p.codigo, expira: p.expira });
+    expect(p.id).toMatch(/^[A-Za-z0-9_-]{16}$/);
+    expect(criarPedido(dados, agora).id).not.toBe(p.id);
+    expect(p.expira).toBe(agora + MINUTOS_PARA_CONFIRMAR * 60_000);
+    expect(lerPedido(p.token)).toEqual({ dados, id: p.id, expira: p.expira });
   });
 
-  it("recusa pedido com o código ou os dados trocados", () => {
+  it("recusa pedido com o identificador ou os dados trocados", () => {
     const p = criarPedido(dados);
     const [corpo, assinatura] = p.token.split(".");
     const alterado = JSON.parse(Buffer.from(corpo!, "base64url").toString());
-    alterado.codigo = "000000";
+    alterado.id = "outro-pedido-qualquer";
     const forjado = `${Buffer.from(JSON.stringify(alterado)).toString("base64url")}.${assinatura}`;
     expect(lerPedido(forjado)).toBeNull();
     expect(lerPedido("lixo")).toBeNull();

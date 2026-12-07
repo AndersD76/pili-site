@@ -6,63 +6,74 @@ import {
 } from "@/lib/integracao-portal/segredo";
 
 /**
- * O WhatsApp do Robô PILI, pelo Portal Pili.
+ * A confirmação do catálogo pelo WhatsApp, pelo Portal Pili.
  *
- * O catálogo só libera depois que o visitante manda um código do próprio
- * WhatsApp para o número do robô. O portal recebe a mensagem (é ele que está
- * ligado ao WhatsApp) e responde ao site quem mandou. As rotas de lá são
- * `/api/integracao/site/whatsapp*`, com o segredo compartilhado no header
- * `x-integracao-segredo` (ver `integracao-portal/segredo.ts`).
+ * O portal é quem está ligado ao WhatsApp (o robô usa o número do Comercial):
+ * ele manda ao número informado no site a pergunta com os botões Confirmar e
+ * Não fui eu, e diz ao site o que a pessoa respondeu. As rotas de lá são
+ * `/api/integracao/site/whatsapp/catalogo*`, com o segredo compartilhado no
+ * header `x-integracao-segredo` (ver `integracao-portal/segredo.ts`).
  *
  * Nunca lança: sem configuração, portal fora do ar ou robô desconectado, a
  * resposta é "indisponível" e o catálogo não libera.
  */
 
-const TIMEOUT_MS = 6_000;
+const TIMEOUT_MS = 8_000;
 
-async function perguntar<T>(caminho: string): Promise<T | null> {
+async function chamar<T>(caminho: string, corpo?: unknown): Promise<T | null> {
   const segredo = segredoIntegracao();
   if (!segredo) return null;
   try {
     const res = await fetch(`${urlPortal()}${caminho}`, {
-      headers: { [CABECALHO_SEGREDO]: segredo },
+      method: corpo ? "POST" : "GET",
+      headers: {
+        [CABECALHO_SEGREDO]: segredo,
+        ...(corpo ? { "Content-Type": "application/json" } : {}),
+      },
+      body: corpo ? JSON.stringify(corpo) : undefined,
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) {
-      console.error("[PORTAL_WHATSAPP]", caminho.split("/").slice(0, 5).join("/"), res.status);
+    const dados = (await res.json().catch(() => null)) as
+      | { success?: boolean; data?: T; error?: string }
+      | null;
+    if (!res.ok || !dados?.success) {
+      // Sem o pedido nem o telefone no log: só a rota e o motivo.
+      console.error("[PORTAL_WHATSAPP]", caminho.split("/").slice(0, 6).join("/"), res.status, dados?.error ?? "");
       return null;
     }
-    const corpo = (await res.json()) as { success?: boolean; data?: T };
-    return corpo.success ? (corpo.data ?? null) : null;
+    return (dados.data ?? ({} as T));
   } catch (err) {
     console.error("[PORTAL_WHATSAPP]", err instanceof Error ? err.message : err);
     return null;
   }
 }
 
-/** Só os dígitos do número do robô, ou `null` se ele não estiver conectado. */
-export async function numeroDoRobo(): Promise<string | null> {
-  const dados = await perguntar<{ conectado: boolean; numero: string | null }>(
-    "/api/integracao/site/whatsapp",
-  );
-  return dados?.conectado && dados.numero ? dados.numero.replace(/\D/g, "") : null;
+/**
+ * Pede ao robô que mande a confirmação. `telefone` só com dígitos e o código
+ * do país (55 no Brasil). `false` quando a mensagem não saiu.
+ */
+export async function pedirConfirmacaoNoWhatsapp(p: {
+  pedido: string;
+  telefone: string;
+  nome: string;
+  idioma: "pt" | "es";
+}): Promise<boolean> {
+  return (await chamar<object>("/api/integracao/site/whatsapp/catalogo", p)) !== null;
 }
 
-export type ConferenciaCodigo =
-  | { status: "confirmado"; numero: string | null }
-  | { status: "aguardando" }
-  | { status: "indisponivel" };
+export type SituacaoNoWhatsapp =
+  | "aguardando"
+  | "confirmado"
+  | "recusado"
+  | "nao_entregue"
+  | "inexistente"
+  | "indisponivel";
 
-/**
- * O código já chegou no WhatsApp do robô? `numero` é quem mandou (só dígitos,
- * com o DDI) — nulo quando o WhatsApp não informou o telefone.
- */
-export async function conferirCodigo(codigo: string): Promise<ConferenciaCodigo> {
-  const dados = await perguntar<{ confirmado: boolean; numero: string | null }>(
-    `/api/integracao/site/whatsapp/codigo/${encodeURIComponent(codigo)}`,
+/** A pessoa já tocou em Confirmar (ou em Não fui eu)? */
+export async function situacaoNoWhatsapp(pedido: string): Promise<SituacaoNoWhatsapp> {
+  const dados = await chamar<{ situacao: SituacaoNoWhatsapp }>(
+    `/api/integracao/site/whatsapp/catalogo/${encodeURIComponent(pedido)}`,
   );
-  if (!dados) return { status: "indisponivel" };
-  if (!dados.confirmado) return { status: "aguardando" };
-  return { status: "confirmado", numero: dados.numero ? dados.numero.replace(/\D/g, "") : null };
+  return dados?.situacao ?? "indisponivel";
 }
