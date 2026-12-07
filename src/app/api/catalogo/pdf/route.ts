@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import sharp from "sharp";
@@ -9,6 +10,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { CatalogoPdf, type ProdutoPdf } from "@/lib/catalogo-pdf";
 import type { LocaleCatalogo } from "@/lib/catalogo-i18n";
 import { PRODUTO_PUBLICAVEL, fotoUsavel } from "@/lib/produto-publicavel";
+import { COOKIE_CATALOGO, cookieValido } from "@/lib/catalogo-liberacao";
 
 export const runtime = "nodejs";
 // O catalogo sai do banco a cada download: nada de cache estatico.
@@ -93,6 +95,13 @@ function buscarProdutos() {
 type ProdutosDoBanco = Awaited<ReturnType<typeof buscarProdutos>>;
 
 export async function GET(request: Request) {
+  // Só para quem confirmou o WhatsApp na página do catálogo: sem isso, o
+  // endereço do PDF abria o catálogo sem formulário nenhum.
+  const jar = await cookies();
+  if (!cookieValido(jar.get(COOKIE_CATALOGO)?.value)) {
+    return NextResponse.json({ error: "Catálogo não liberado" }, { status: 403 });
+  }
+
   try {
     const param = new URL(request.url).searchParams.get("locale");
     const locale: LocaleCatalogo = param === "es" ? "es" : "pt-BR";

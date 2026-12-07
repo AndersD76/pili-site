@@ -2,11 +2,26 @@ import { z } from "zod";
 import { tipoDocumento } from "@/lib/documento";
 import { telefoneBRValido, telefoneEstrangeiro } from "@/lib/telefone";
 import { UFS_BR } from "@/lib/constants";
+import { sugestaoDeEmail } from "@/lib/email-sugestao";
 
 /* ---------- blocos reutilizáveis ---------- */
 
 const name = z.string().trim().min(2, "Informe seu nome").max(120);
-const email = z.string().trim().email("E-mail inválido").max(200);
+/** Com a sugestão de correção do provedor ("gmial.com" → "gmail.com"). */
+const email = z
+  .string()
+  .trim()
+  .email("E-mail inválido")
+  .max(200)
+  .superRefine((v, ctx) => {
+    const sugestao = sugestaoDeEmail(v);
+    if (sugestao) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Confira o e-mail — você quis dizer ${sugestao}?`,
+      });
+    }
+  });
 /**
  * Empresa precisa ter ao menos uma letra. Um lead de 04/11/2026 trouxe um
  * telefone ("34998963866") no lugar do nome da empresa e passou.
@@ -30,8 +45,10 @@ const phone = z
   .optional();
 
 /** Aceite explícito da política de privacidade (LGPD, Art. 8). */
+// `errorMap`, e não `message`: no zod 3 o `message` do literal é ignorado e a
+// tela mostrava "Invalid literal value, expected true".
 const consent = z.literal(true, {
-  message: "Aceite a política de privacidade",
+  errorMap: () => ({ message: "Aceite a política de privacidade" }),
 });
 
 /**
@@ -41,8 +58,8 @@ const consent = z.literal(true, {
 const country = z
   .string()
   .trim()
-  .length(2, "País inválido")
-  .regex(/^[A-Z]{2}$/, "País inválido");
+  .length(2, "Selecione o país")
+  .regex(/^[A-Z]{2}$/, "Selecione o país");
 
 /* ---------- formulário completo de contato/orçamento ---------- */
 
@@ -206,16 +223,63 @@ export type LeadRequestInput = z.infer<typeof leadRequestSchema>;
 
 /* ---------- formulários específicos ---------- */
 
-/** Gate de download do catálogo — não pede telefone. */
-export const catalogFormSchema = z.object({
+/**
+ * Gate do catálogo.
+ *
+ * Pedia só nome, e-mail, empresa e país: os 26 leads do catálogo até
+ * 03/12/2026 chegaram sem telefone e sem documento, vários com empresa "Casa"
+ * ou "Vi vo" — o comercial não tinha como esquentar nenhum. Agora pede o
+ * WhatsApp e, no Brasil, o CPF ou o CNPJ; e o catálogo só abre depois que o
+ * visitante confirma o número mandando um código pelo WhatsApp (ver
+ * `api/catalogo/liberacao`).
+ */
+const catalogoBase = z.object({
   name,
   email,
+  phone: z.string().trim().min(1, "Informe o WhatsApp").max(20, "Telefone inválido"),
   company,
+  cnpj: z
+    .string()
+    .trim()
+    .max(20)
+    .optional()
+    .refine((v) => !v || tipoDocumento(v) !== null, "CPF ou CNPJ inválido"),
   country,
   consent,
 });
 
+/**
+ * O país vem de um seletor (ao contrário do formulário de orçamento): no
+ * Brasil o telefone segue o formato brasileiro e o CPF/CNPJ é obrigatório; fora
+ * dele, o número só precisa ter tamanho de telefone.
+ */
+function regrasDoCatalogo(
+  d: { phone: string; cnpj?: string; country: string },
+  ctx: z.RefinementCtx,
+) {
+  const digitos = d.phone.replace(/\D/g, "");
+  if (d.country === "BR") {
+    if (!telefoneEstrangeiro(d.phone) && !telefoneBRValido(d.phone)) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: TELEFONE_INVALIDO });
+    }
+    if (!d.cnpj) {
+      ctx.addIssue({ code: "custom", path: ["cnpj"], message: "Informe o CPF ou o CNPJ" });
+    }
+  } else if (digitos.length < 8 || digitos.length > 15) {
+    ctx.addIssue({ code: "custom", path: ["phone"], message: "Telefone inválido" });
+  }
+}
+
+export const catalogFormSchema = catalogoBase.superRefine(regrasDoCatalogo);
+
 export type CatalogFormInput = z.infer<typeof catalogFormSchema>;
+
+/** Corpo aceito por `POST /api/catalogo/liberacao`: as mesmas regras de novo. */
+export const catalogoRequestSchema = catalogoBase
+  .extend({ pageUrl: z.string().url().max(2000).optional() })
+  .superRefine(regrasDoCatalogo);
+
+export type CatalogoRequestInput = z.infer<typeof catalogoRequestSchema>;
 
 /** Gate do resultado da calculadora — só e-mail. */
 export const calculatorGateSchema = z.object({
