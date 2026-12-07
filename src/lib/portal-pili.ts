@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { db } from "./db";
 import { logError } from "./prisma-errors";
 
@@ -29,6 +30,8 @@ export interface TicketPortal {
   equipmentName: string;
   serialNumber: string;
   installedAddress: string | null;
+  /** Código `EQ-` do equipamento no Portal, quando ele veio de lá. */
+  equipmentCodigo: string | null;
 }
 
 /** Configuração presente e completa? */
@@ -53,8 +56,20 @@ function corpo(t: TicketPortal) {
     contato_nome: t.contactName,
     contato_telefone: t.contactPhone,
     origem: "SITE_CLIENTE",
+    // O Portal liga o ticket direto ao equipamento, sem identificação manual.
+    equipamento_codigo: t.equipmentCodigo,
+    // Chave de idempotência: o reenvio de um chamado que o Portal recebeu mas
+    // não confirmou a tempo devolve o ticket existente em vez de abrir outro.
+    // Volta no snapshot (`chamado_site_id`) para o status seguir o Portal.
+    chamado_id: t.id,
   };
 }
+
+/** Resposta do Portal ao receber o chamado. */
+const respostaSchema = z.object({
+  ticket_id: z.number().int().nullish(),
+  ticket_number: z.coerce.string().nullish(),
+});
 
 /**
  * Envia um chamado ao Portal e marca `notifiedAt` quando ele aceita.
@@ -98,9 +113,23 @@ export async function enviarTicketPortal(t: TicketPortal): Promise<boolean> {
       return false;
     }
 
+    // Sem o número do ticket o chamado continua entregue; só não aparece o
+    // número do Portal para o cliente até o snapshot trazer.
+    const json = await resposta.json().catch(() => null);
+    const ticket = respostaSchema.safeParse(json ?? {});
+    const portalTicket = ticket.success ? ticket.data : {};
+
     await db.maintenanceRequest.update({
       where: { id: t.id },
-      data: { notifiedAt: new Date() },
+      data: {
+        notifiedAt: new Date(),
+        ...(portalTicket.ticket_id != null && {
+          portalTicketId: portalTicket.ticket_id,
+        }),
+        ...(portalTicket.ticket_number && {
+          portalTicketNumber: portalTicket.ticket_number,
+        }),
+      },
     });
 
     return true;
@@ -128,6 +157,7 @@ export async function reenviarTicketsPendentes(): Promise<{
           productName: true,
           serialNumber: true,
           installedAddress: true,
+          portalCodigo: true,
         },
       },
       user: { select: { name: true, email: true, company: true } },
@@ -152,6 +182,7 @@ export async function reenviarTicketsPendentes(): Promise<{
       equipmentName: c.equipment.productName,
       serialNumber: c.equipment.serialNumber,
       installedAddress: c.equipment.installedAddress,
+      equipmentCodigo: c.equipment.portalCodigo,
     });
     if (ok) enviados++;
   }

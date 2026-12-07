@@ -2,7 +2,7 @@
 
 import { signOut } from "next-auth/react";
 import Link from "next/link";
-import { ExternalLink, LogOut, ShieldCheck } from "lucide-react";
+import { Bell, ExternalLink, LogOut, ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import {
 import { PortalMobileSidebar } from "./sidebar";
 
 interface PortalTopBarProps {
+  avisosNaoLidos?: number;
   user: {
     name?: string | null;
     email?: string | null;
@@ -37,12 +38,30 @@ function getInitials(name?: string | null, email?: string | null): string {
   return "U";
 }
 
-export function PortalTopBar({ user }: PortalTopBarProps) {
+export function PortalTopBar({ user, avisosNaoLidos = 0 }: PortalTopBarProps) {
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-pili-mist bg-pili-white px-4 lg:px-6">
-      <PortalMobileSidebar />
+      <PortalMobileSidebar avisosNaoLidos={avisosNaoLidos} />
 
       <div className="flex-1" />
+
+      {/* Sino sempre visível: no celular o menu fica fechado. */}
+      <Link
+        href="/portal/avisos"
+        className="relative inline-flex size-10 items-center justify-center rounded-lg text-pili-concrete transition-colors hover:bg-pili-mist/50 hover:text-pili-black"
+        aria-label={
+          avisosNaoLidos > 0
+            ? `Avisos: ${avisosNaoLidos} não lido(s)`
+            : "Avisos"
+        }
+      >
+        <Bell className="size-5" />
+        {avisosNaoLidos > 0 && (
+          <span className="absolute right-1 top-1 min-w-4 rounded-full bg-pili-safety px-1 text-center text-[10px] font-semibold leading-4 text-pili-white">
+            {avisosNaoLidos > 99 ? "99+" : avisosNaoLidos}
+          </span>
+        )}
+      </Link>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

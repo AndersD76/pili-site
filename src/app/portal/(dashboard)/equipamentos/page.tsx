@@ -11,6 +11,7 @@ import {
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
+import { equipamentoVisivel } from "@/lib/portal-cliente";
 
 export const metadata: Metadata = {
   title: "Equipamentos",
@@ -29,7 +30,7 @@ export default async function EquipamentosPage() {
   if (!session?.user) redirect("/portal/login");
 
   const equipment = await db.clientEquipment.findMany({
-    where: { userId: session.user.id },
+    where: equipamentoVisivel(session.user.id),
     orderBy: { createdAt: "desc" },
     take: 200,
   });

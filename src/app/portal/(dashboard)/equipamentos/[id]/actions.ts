@@ -9,6 +9,7 @@ import { headers } from "next/headers";
 import { sendMaintenanceEmail } from "@/lib/email/send-maintenance-email";
 import { enviarTicketPortal } from "@/lib/portal-pili";
 import { solicitacaoSchema } from "@/lib/validators/portal";
+import { equipamentoVisivel } from "@/lib/portal-cliente";
 
 /**
  * Abre um chamado de manutenção para um equipamento do cliente.
@@ -50,12 +51,13 @@ export async function abrirSolicitacao(
 
   try {
     const equipamento = await db.clientEquipment.findFirst({
-      where: { id: d.equipmentId, userId: session.user.id },
+      where: { id: d.equipmentId, ...equipamentoVisivel(session.user.id) },
       select: {
         id: true,
         productName: true,
         serialNumber: true,
         installedAddress: true,
+        portalCodigo: true,
       },
     });
 
@@ -115,6 +117,7 @@ export async function abrirSolicitacao(
       equipmentName: equipamento.productName,
       serialNumber: equipamento.serialNumber,
       installedAddress: equipamento.installedAddress,
+      equipmentCodigo: equipamento.portalCodigo,
     });
 
     revalidatePath(`/portal/equipamentos/${equipamento.id}`);

@@ -84,6 +84,7 @@ model User {
   notes         Note[]
   equipment     ClientEquipment[]
   maintenance   MaintenanceRequest[]
+  avisos        CustomerNotice[]
   createdAt     DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
 }
@@ -445,9 +446,50 @@ model ClientEquipment {
   installedAt      DateTime? @db.Timestamptz(3)
   installedAddress String?
   warrantyEndsAt   DateTime? @db.Timestamptz(3)
+
+  // ---- Vindo do Portal Pili ----
+  //
+  // O equipamento entra aqui quando a entrega técnica da montagem é aceita no
+  // Portal; daí em diante cada mudança lá chega por `aplicarSnapshot`. Tudo é
+  // opcional: equipamentos cadastrados antes da integração continuam válidos.
+
+  /// Código permanente do equipamento no Portal (`EQ-000123`). Chave da
+  /// integração: o mesmo código sempre atualiza este registro.
+  portalCodigo       String?   @unique
+  opdNumero          String?
+  /// Tipo, tamanho e modelo como o Portal registra (`TOMBADOR`, `21 m`...).
+  tipo               String?
+  tamanho            String?
+  modelo             String?
+  /// `INSTALADO`, `DESATIVADO` ou `CADASTRADO`.
+  situacao           String?
+  municipio          String?
+  estado             String?
+  garantiaInicio     DateTime? @db.Timestamptz(3)
+  /// Aceite da entrega técnica pelo cliente, no ticket de montagem.
+  entregaTecnicaEm   DateTime? @db.Timestamptz(3)
+  /// Número do ticket de montagem em que a entrega técnica foi feita.
+  entregaTicket      String?
+  /// Quem aceitou a entrega técnica pelo cliente.
+  entregaRepresentante String?
+  /// Condição da NR-12 registrada no aceite, quando a entrega foi condicionada.
+  nr12Condicao       String?   @db.Text
+  /// Plano de preventiva: a cada quantos meses, última e próxima.
+  preventivaMeses    Int?
+  preventivaProxima  DateTime? @db.Timestamptz(3)
+  preventivaUltima   DateTime? @db.Timestamptz(3)
+  /// O Portal deixou de entregar este equipamento (404). Fica oculto para o
+  /// cliente, mas não é apagado: chamados e histórico continuam aqui.
+  removidoNoPortalEm DateTime? @db.Timestamptz(3)
+  /// Última vez que a integração gravou este registro.
+  sincronizadoEm     DateTime? @db.Timestamptz(3)
+
   /// Solicitações de manutenção abertas pelo cliente no portal.
   maintenance      MaintenanceRequest[]
   documents        EquipmentDocument[]
+  /// Atendimentos do Portal (montagem, assistência, manutenção).
+  portalManutencoes PortalMaintenance[]
+  avisos           CustomerNotice[]
   user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt        DateTime       @default(now()) @db.Timestamptz(3)
 
@@ -472,9 +514,15 @@ model EquipmentDocument {
   data        Bytes
   mimeType    String
   size        Int
+  /// `arquivo_id` no Portal Pili, quando o documento veio de lá. Uma nova
+  /// sincronização reconhece o arquivo que já tem e não o baixa de novo; o que
+  /// sumiu do Portal sai daqui. Nulos não colidem: documentos sem origem
+  /// convivem.
+  origemArquivoId String?
   equipment   ClientEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
   createdAt   DateTime        @default(now()) @db.Timestamptz(3)
 
+  @@unique([equipmentId, origemArquivoId])
   @@index([equipmentId])
 }
 
@@ -526,6 +574,10 @@ model MaintenanceRequest {
   /// e-mail configurado — assim os chamados pendentes podem ser notificados
   /// em lote depois, sem perder nenhum.
   notifiedAt  DateTime?          @db.Timestamptz(3)
+  /// Ticket aberto no Portal para este chamado (resposta do webhook). Daí em
+  /// diante o status segue o Portal.
+  portalTicketId     Int?
+  portalTicketNumber String?
   createdAt   DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
   equipment   ClientEquipment    @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
@@ -534,6 +586,103 @@ model MaintenanceRequest {
   @@index([status, createdAt])
   @@index([equipmentId])
   @@index([notifiedAt])
+}
+
+/// Atendimento do Portal Pili num equipamento do cliente: montagem,
+/// assistência ou manutenção (preventiva e corretiva).
+///
+/// Espelho do que o Portal manda no snapshot — o histórico completo vive lá.
+/// Tipo e status ficam como texto: o Portal pode criar valores novos sem
+/// exigir migration aqui, e o rótulo legível já vem pronto.
+model PortalMaintenance {
+  id                String          @id @default(cuid())
+  equipmentId       String
+  /// `service_tickets.id` no Portal.
+  portalTicketId    Int             @unique
+  number            String
+  tipo              String
+  tipoLegivel       String
+  status            String
+  statusLegivel     String
+  descricao         String?         @db.Text
+  abertoEm          DateTime        @db.Timestamptz(3)
+  agendadoPara      DateTime?       @db.Timestamptz(3)
+  concluidoEm       DateTime?       @db.Timestamptz(3)
+  tecnico           String?
+  servicoRealizado  String?         @db.Text
+  pecasSubstituidas String?         @db.Text
+  /// `MaintenanceRequest.id` quando o atendimento nasceu de um chamado do site.
+  chamadoSiteId     String?
+  equipment         ClientEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([equipmentId, abertoEm])
+}
+
+/// Aviso ao cliente: preventiva a vencer, garantia, NR-12, questionário...
+///
+/// O Portal manda a lista completa de avisos de cada equipamento. O que some
+/// da lista não é apagado: ganha `resolvidoEm` e continua visível em
+/// "Resolvidos" — o cliente pode querer saber o que já foi tratado.
+model CustomerNotice {
+  id          String           @id @default(cuid())
+  userId      String
+  equipmentId String?
+  /// Chave estável do aviso no Portal; única por equipamento.
+  chave       String
+  /// `PREVENTIVA`, `GARANTIA`, `NR12`, `ATENDIMENTO`, `QUESTIONARIO`, `PESQUISA`.
+  tipo        String
+  /// `INFO`, `ATENCAO` ou `URGENTE`.
+  nivel       String
+  titulo      String
+  mensagem    String           @db.Text
+  data        DateTime         @db.Timestamptz(3)
+  link        String?
+  resolvidoEm DateTime?        @db.Timestamptz(3)
+  /// Quando o cliente marcou como lido. Volta a nulo se o aviso mudar.
+  lidoEm      DateTime?        @db.Timestamptz(3)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  equipment   ClientEquipment? @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([equipmentId, chave])
+  @@index([userId, resolvidoEm])
+}
+
+/// Resultado da última sincronização de um equipamento do Portal Pili.
+enum SincronizacaoStatus {
+  /// Gravado no portal do cliente.
+  SINCRONIZADA
+  /// Falta dado no Portal (cliente sem e-mail, conta da equipe...). Repetir
+  /// não resolve: alguém precisa completar o cadastro lá.
+  PENDENTE
+  /// Falha técnica (Portal fora do ar, banco). O Portal reenvia sozinho.
+  ERRO
+  /// O Portal não entrega mais este equipamento (404); a cópia ficou oculta.
+  REMOVIDA
+}
+
+/// Cada código `EQ-` que o Portal mandou e o que aconteceu com ele.
+///
+/// Existe para o painel mostrar o que não entrou e por quê — sem isto, um
+/// equipamento de cliente sem e-mail simplesmente não apareceria em lugar
+/// nenhum.
+model SincronizacaoPortal {
+  id           String              @id @default(cuid())
+  codigo       String              @unique
+  status       SincronizacaoStatus
+  motivo       String?             @db.Text
+  /// `ENTREGA_TECNICA`, `ATUALIZACAO` ou `MANUAL` (painel).
+  ultimoEvento String?
+  tentativas   Int                 @default(0)
+  clienteNome  String?
+  equipmentId  String?
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@index([status, updatedAt])
 }
 
 // ============ RATE LIMITING ============
