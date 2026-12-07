@@ -66,10 +66,13 @@ export async function POST(request: NextRequest) {
 
     const { dados } = pedido;
     const confirmado = conferencia.numero ? telefoneDoWhatsapp(conferencia.numero) : null;
-    const phone = confirmado ?? dados.phone;
+    const mesmo = confirmado !== null && mesmoNumero(confirmado, dados.phone);
+    // Sendo o mesmo número, vale o digitado: a Meta informa muito celular
+    // brasileiro sem o 9 da frente, e "(54) 9964-8368" não completa ligação.
+    const phone = confirmado && !mesmo ? confirmado : dados.phone;
     const message = !confirmado
       ? "Código do catálogo confirmado pelo WhatsApp. O WhatsApp não informou o número: o telefone é o digitado no formulário."
-      : mesmoNumero(confirmado, dados.phone)
+      : mesmo
         ? "WhatsApp confirmado: o visitante mandou o código do catálogo deste número."
         : `WhatsApp confirmado: o visitante mandou o código do catálogo deste número. No formulário, digitou ${dados.phone}.`;
 
