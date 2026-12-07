@@ -77,3 +77,17 @@ export function telefoneEstrangeiro(valor: string): boolean {
   const limpo = valor.trim();
   return limpo.startsWith("+") && !limpo.replace(/\D/g, "").startsWith("55");
 }
+
+/**
+ * O número como o WhatsApp o identifica: só dígitos, com o código do país.
+ * No Brasil, 55 + DDD + número; de outro país, o que a pessoa digitou (com o
+ * código do país, como o campo pede). `null` quando não dá tamanho de telefone.
+ */
+export function telefoneInternacional(valor: string, pais: string): string | null {
+  let d = valor.replace(/\D/g, "");
+  if (pais === "BR" && !telefoneEstrangeiro(valor)) {
+    if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+    return d.length === 10 || d.length === 11 ? `55${d}` : null;
+  }
+  return d.length >= 10 && d.length <= 15 ? d : null;
+}

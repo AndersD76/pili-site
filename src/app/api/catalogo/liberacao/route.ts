@@ -6,7 +6,8 @@ import { CAMPO_ARMADILHA, caiuNaArmadilha } from "@/lib/armadilha";
 import { recusaDoCnpj } from "@/lib/brasil-api";
 import { tipoDocumento } from "@/lib/documento";
 import { MENSAGEM_EMAIL, verificarEmail } from "@/lib/email-dominio";
-import { numeroDoRobo } from "@/lib/portal-whatsapp";
+import { pedirConfirmacaoNoWhatsapp } from "@/lib/portal-whatsapp";
+import { telefoneInternacional } from "@/lib/telefone";
 import {
   COOKIE_CATALOGO,
   cookieValido,
@@ -36,8 +37,8 @@ export async function GET() {
 
 /**
  * Primeiro passo da liberação (ver `lib/catalogo-liberacao.ts`): confere os
- * dados e devolve o código que o visitante manda pelo WhatsApp. Nada é gravado
- * aqui — o lead só nasce na confirmação.
+ * dados e manda ao WhatsApp informado a mensagem com o botão Confirmar. Nada é
+ * gravado aqui — o lead só nasce quando a pessoa confirma.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     }
 
-    // Robô: responde como sucesso, sem código de verdade e sem consultar nada.
+    // Robô: responde como sucesso, sem mandar mensagem e sem consultar nada.
     if (
       typeof body === "object" &&
       body !== null &&
@@ -73,14 +74,16 @@ export async function POST(request: NextRequest) {
     const { consent: _consent, ...dados } = parsed.data;
     void _consent;
 
-    // As três consultas são independentes: em paralelo, o visitante espera a
+    const telefone = telefoneInternacional(dados.phone, dados.country);
+    if (!telefone) return recusa("phone", "Telefone inválido");
+
+    // As duas consultas são independentes: em paralelo, o visitante espera a
     // mais lenta, não a soma.
-    const [email, cnpj, numero] = await Promise.all([
+    const [email, cnpj] = await Promise.all([
       verificarEmail(dados.email),
       dados.cnpj && tipoDocumento(dados.cnpj) === "cnpj"
         ? recusaDoCnpj(dados.cnpj)
         : Promise.resolve(null),
-      numeroDoRobo(),
     ]);
 
     if (email !== "ok" && email !== "indisponivel") {
@@ -88,20 +91,22 @@ export async function POST(request: NextRequest) {
     }
     if (cnpj) return recusa("cnpj", cnpj);
 
-    // Sem o robô não há como confirmar o WhatsApp — e sem confirmar, o
-    // catálogo não abre.
-    if (!numero) {
+    // O robô manda ao WhatsApp informado a pergunta com o botão Confirmar.
+    // Sem o robô não há como confirmar o número — e sem confirmar, o catálogo
+    // não abre.
+    const pedido = criarPedido(dados);
+    const enviada = await pedirConfirmacaoNoWhatsapp({
+      pedido: pedido.id,
+      telefone,
+      nome: dados.name,
+      idioma: dados.pageUrl && /\/es(\/|$|\?)/.test(dados.pageUrl) ? "es" : "pt",
+    });
+    if (!enviada) {
       return NextResponse.json({ error: "whatsapp_indisponivel" }, { status: 503 });
     }
 
-    const pedido = criarPedido(dados);
     return NextResponse.json(
-      {
-        codigo: pedido.codigo,
-        numero,
-        token: pedido.token,
-        expira: pedido.expira,
-      },
+      { token: pedido.token, telefone: dados.phone, expira: pedido.expira },
       { status: 201 },
     );
   } catch (error) {

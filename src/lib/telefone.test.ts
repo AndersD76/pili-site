@@ -3,6 +3,7 @@ import {
   mascaraTelefoneBR,
   telefoneBRValido,
   telefoneEstrangeiro,
+  telefoneInternacional,
 } from "./telefone";
 
 describe("mascaraTelefoneBR", () => {
@@ -86,5 +87,23 @@ describe("telefoneEstrangeiro", () => {
   it("numero brasileiro nao e estrangeiro", () => {
     expect(telefoneEstrangeiro("+55 54 99141-2971")).toBe(false);
     expect(telefoneEstrangeiro("(54) 99141-2971")).toBe(false);
+  });
+});
+
+describe("telefoneInternacional", () => {
+  it("no Brasil poe o 55 na frente do DDD", () => {
+    expect(telefoneInternacional("(54) 99141-2971", "BR")).toBe("5554991412971");
+    expect(telefoneInternacional("(54) 3313-0000", "BR")).toBe("555433130000");
+    expect(telefoneInternacional("+55 54 99141-2971", "BR")).toBe("5554991412971");
+  });
+
+  it("recusa numero brasileiro sem tamanho de telefone", () => {
+    expect(telefoneInternacional("99141-2971", "BR")).toBeNull();
+  });
+
+  it("de outro pais fica como foi digitado, so os digitos", () => {
+    expect(telefoneInternacional("+595 981 123456", "PY")).toBe("595981123456");
+    expect(telefoneInternacional("+595 981 123456", "BR")).toBe("595981123456");
+    expect(telefoneInternacional("12345", "AR")).toBeNull();
   });
 });
