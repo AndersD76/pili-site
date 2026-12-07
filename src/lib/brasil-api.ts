@@ -75,3 +75,19 @@ export async function consultarCnpj(cnpj: string): Promise<ConsultaCnpj> {
     return { status: "indisponivel" };
   }
 }
+
+/**
+ * Motivo para recusar o CNPJ informado num formulário, ou `null` quando ele
+ * passa — inclusive com a BrasilAPI fora do ar (ver o cabeçalho do arquivo).
+ * O dígito já foi conferido pelo validador; aqui é a existência.
+ */
+export async function recusaDoCnpj(cnpj: string): Promise<string | null> {
+  const consulta = await consultarCnpj(cnpj);
+  if (consulta.status === "inexistente") {
+    return "CNPJ não encontrado na Receita Federal";
+  }
+  if (consulta.status === "ok" && consulta.encerrada) {
+    return `Este CNPJ consta como ${consulta.situacao.toLowerCase()} na Receita Federal`;
+  }
+  return null;
+}

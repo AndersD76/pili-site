@@ -92,6 +92,7 @@ export function CalculadoraForm({ tombadores }: { tombadores: Tombador[] }) {
   const {
     register: registerGate,
     handleSubmit: handleGateSubmit,
+    setError: setGateError,
     formState: { errors: gateErrors },
   } = useForm<CalculatorGateInput>({
     resolver: zodResolver(calculatorGateSchema),
@@ -142,6 +143,19 @@ export function CalculadoraForm({ tombadores }: { tombadores: Tombador[] }) {
           [CAMPO_ARMADILHA]: lerArmadilha(evento),
         }),
       });
+      // E-mail com domínio inexistente (o servidor consulta o DNS): a
+      // mensagem vai para o campo.
+      if (res.status === 400) {
+        const corpo = (await res.json().catch(() => null)) as {
+          issues?: { path?: (string | number)[]; message?: string }[];
+        } | null;
+        const doEmail = corpo?.issues?.find((i) => i.path?.[0] === "email");
+        if (doEmail?.message) {
+          setGateError("email", { message: doEmail.message });
+          setGateStatus("idle");
+          return;
+        }
+      }
       if (!res.ok) throw new Error("Failed");
       registrarEvento("generate_lead", { formulario: "CALCULADORA" });
       setLiberado(true);

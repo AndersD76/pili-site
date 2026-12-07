@@ -15,7 +15,8 @@ import { APPLICATIONS, UFS_BR } from "@/lib/constants";
 import { registrarEvento } from "@/lib/eventos";
 import { CAMPO_ARMADILHA } from "@/lib/armadilha";
 import { mascaraTelefoneBR } from "@/lib/telefone";
-import { apenasDigitos, cnpjValido, mascaraDocumento } from "@/lib/documento";
+import { mascaraDocumento } from "@/lib/documento";
+import { buscarEmpresaPeloCnpj } from "@/lib/empresa-pelo-cnpj";
 import {
   CampoArmadilha,
   lerArmadilha,
@@ -123,33 +124,18 @@ export function LeadForm({
   async function buscarEmpresa(valor: string) {
     const anterior = empresaEncontrada;
     setEmpresaEncontrada(null);
-    const digitos = apenasDigitos(valor);
-    if (digitos.length !== 14 || !cnpjValido(digitos)) return;
-
-    try {
-      const res = await fetch(`/api/cnpj/${digitos}`);
-      const dados = (await res.json()) as {
-        status: string;
-        razaoSocial?: string;
-        encerrada?: boolean;
-      };
-      if (dados.status === "inexistente") {
-        setError("cnpj", { message: t("cnpjNaoEncontrado") });
-        return;
-      }
-      if (dados.status !== "ok" || !dados.razaoSocial) return;
-      if (dados.encerrada) {
-        setError("cnpj", { message: t("cnpjEncerrado") });
-        return;
-      }
+    const r = await buscarEmpresaPeloCnpj(valor);
+    if (r.status === "inexistente") {
+      setError("cnpj", { message: t("cnpjNaoEncontrado") });
+    } else if (r.status === "encerrada") {
+      setError("cnpj", { message: t("cnpjEncerrado") });
+    } else if (r.status === "ok") {
       clearErrors("cnpj");
-      setEmpresaEncontrada(dados.razaoSocial);
+      setEmpresaEncontrada(r.razaoSocial);
       const atual = getValues("company")?.trim();
       if (!atual || atual === anterior) {
-        setValue("company", dados.razaoSocial, { shouldValidate: true });
+        setValue("company", r.razaoSocial, { shouldValidate: true });
       }
-    } catch {
-      // Sem resposta o formulário segue sem preencher: o servidor confere de novo.
     }
   }
 

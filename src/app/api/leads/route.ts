@@ -5,7 +5,8 @@ import {
 } from "@/lib/validators/lead";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { CAMPO_ARMADILHA, caiuNaArmadilha } from "@/lib/armadilha";
-import { consultarCnpj } from "@/lib/brasil-api";
+import { recusaDoCnpj } from "@/lib/brasil-api";
+import { MENSAGEM_EMAIL, verificarEmail } from "@/lib/email-dominio";
 import { tipoDocumento } from "@/lib/documento";
 import { sendLeadEmails } from "@/lib/email/send-lead-emails";
 import { logError } from "@/lib/prisma-errors";
@@ -73,18 +74,33 @@ export async function POST(request: NextRequest) {
       parsed.data;
     void _formulario;
 
+    // O lead do catálogo só nasce depois da confirmação pelo WhatsApp, em
+    // `api/catalogo/liberacao/confirmar`. Por aqui ele chegaria sem conferir.
+    if (source === "CATALOGO") {
+      return NextResponse.json(
+        { error: "Use o formulário do catálogo" },
+        { status: 400 },
+      );
+    }
+
+    // Domínio do e-mail inexistente ou que não recebe e-mail (ver
+    // `email-dominio.ts`). Sem resposta do DNS, o lead segue.
+    const email = await verificarEmail(leadData.email);
+    if (email !== "ok" && email !== "indisponivel") {
+      return NextResponse.json(
+        {
+          error: "Validation failed",
+          issues: [{ code: "custom", path: ["email"], message: MENSAGEM_EMAIL[email] }],
+        },
+        { status: 400 },
+      );
+    }
+
     // CNPJ informado: confere na BrasilAPI se a empresa existe e segue ativa.
-    // O dígito já foi conferido no schema; aqui é a existência. Fora do ar, a
-    // consulta devolve "indisponivel" e o lead segue — melhor um CNPJ sem
-    // conferir do que um cliente de verdade recusado porque a API caiu.
+    // Fora do ar, o lead segue — melhor um CNPJ sem conferir do que um cliente
+    // de verdade recusado porque a API caiu.
     if (leadData.cnpj && tipoDocumento(leadData.cnpj) === "cnpj") {
-      const consulta = await consultarCnpj(leadData.cnpj);
-      const recusa =
-        consulta.status === "inexistente"
-          ? "CNPJ não encontrado na Receita Federal"
-          : consulta.status === "ok" && consulta.encerrada
-            ? `Este CNPJ consta como ${consulta.situacao.toLowerCase()} na Receita Federal`
-            : null;
+      const recusa = await recusaDoCnpj(leadData.cnpj);
       if (recusa) {
         return NextResponse.json(
           {

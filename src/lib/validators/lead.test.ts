@@ -81,8 +81,54 @@ describe("leadRequestSchema", () => {
 });
 
 describe("schemas por formulário", () => {
-  it("catálogo não exige telefone", () => {
-    expect(catalogFormSchema.safeParse(leadBase).success).toBe(true);
+  // Os 26 leads do catálogo até 03/12/2026 chegaram sem telefone e sem
+  // documento: no Brasil o gate pede os dois.
+  const catalogoBR = {
+    ...leadBase,
+    phone: "(54) 99999-0000",
+    cnpj: "529.982.247-25",
+  };
+
+  it("catálogo no Brasil aceita WhatsApp e CPF/CNPJ válidos", () => {
+    expect(catalogFormSchema.safeParse(catalogoBR).success).toBe(true);
+  });
+
+  it("catálogo no Brasil recusa sem WhatsApp, com DDD inexistente ou sem documento", () => {
+    const campos = (dados: object) => {
+      const r = catalogFormSchema.safeParse(dados);
+      return r.success ? [] : r.error.issues.map((i) => i.path[0]);
+    };
+    expect(campos({ ...catalogoBR, phone: "" })).toContain("phone");
+    expect(campos({ ...catalogoBR, phone: "(23) 99999-0000" })).toContain("phone");
+    expect(campos({ ...catalogoBR, cnpj: undefined })).toEqual(["cnpj"]);
+    expect(campos({ ...catalogoBR, cnpj: "111.111.111-11" })).toEqual(["cnpj"]);
+  });
+
+  it("catálogo fora do Brasil aceita telefone estrangeiro sem documento", () => {
+    const boliviano = { ...leadBase, country: "BO", phone: "+591 71234567" };
+    expect(catalogFormSchema.safeParse(boliviano).success).toBe(true);
+    expect(
+      catalogFormSchema.safeParse({ ...boliviano, phone: "1234" }).success,
+    ).toBe(false);
+  });
+
+  it("sem o aceite, a mensagem é em português", () => {
+    const r = catalogFormSchema.safeParse({ ...catalogoBR, consent: false });
+    expect(r.error?.issues[0]?.message).toBe("Aceite a política de privacidade");
+  });
+
+  it("catálogo no site em espanhol exige escolher o país", () => {
+    const r = catalogFormSchema.safeParse({ ...catalogoBR, country: "" });
+    expect(r.success).toBe(false);
+  });
+
+  it("e-mail com provedor digitado errado sugere a correção", () => {
+    const r = catalogFormSchema.safeParse({
+      ...catalogoBR,
+      email: "maria@gmial.com",
+    });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toContain("maria@gmail.com");
   });
 
   it("gate da calculadora exige e-mail e consentimento", () => {
