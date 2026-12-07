@@ -1,4 +1,9 @@
 import "server-only";
+import {
+  CABECALHO_SEGREDO,
+  segredoIntegracao,
+  urlPortal,
+} from "@/lib/integracao-portal/segredo";
 
 /**
  * O WhatsApp do Robô PILI, pelo Portal Pili.
@@ -7,33 +12,20 @@ import "server-only";
  * WhatsApp para o número do robô. O portal recebe a mensagem (é ele que está
  * ligado ao WhatsApp) e responde ao site quem mandou. As rotas de lá são
  * `/api/integracao/site/whatsapp*`, com o segredo compartilhado no header
- * `x-integracao-segredo` — o mesmo `SITE_PILI_INTEGRACAO_SEGREDO` do portal.
+ * `x-integracao-segredo` (ver `integracao-portal/segredo.ts`).
  *
  * Nunca lança: sem configuração, portal fora do ar ou robô desconectado, a
  * resposta é "indisponível" e o catálogo não libera.
  */
 
-const URL_PADRAO = "https://www.portalpili.com.br";
 const TIMEOUT_MS = 6_000;
 
-function configuracao(): { base: string; segredo: string } | null {
-  const segredo = process.env.PORTAL_PILI_INTEGRACAO_SEGREDO?.trim();
-  if (!segredo) return null;
-  const base = (process.env.PORTAL_PILI_URL?.trim() || URL_PADRAO).replace(/\/+$/, "");
-  return { base, segredo };
-}
-
-/** `true` quando as variáveis do portal estão no ambiente. */
-export function whatsappDoPortalConfigurado(): boolean {
-  return configuracao() !== null;
-}
-
 async function perguntar<T>(caminho: string): Promise<T | null> {
-  const config = configuracao();
-  if (!config) return null;
+  const segredo = segredoIntegracao();
+  if (!segredo) return null;
   try {
-    const res = await fetch(`${config.base}${caminho}`, {
-      headers: { "x-integracao-segredo": config.segredo },
+    const res = await fetch(`${urlPortal()}${caminho}`, {
+      headers: { [CABECALHO_SEGREDO]: segredo },
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
