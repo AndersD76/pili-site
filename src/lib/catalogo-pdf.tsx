@@ -14,16 +14,39 @@ import {
   Polyline,
 } from "@react-pdf/renderer";
 import { join } from "node:path";
-import type { ProductCategory } from "@prisma/client";
+import type { FilialTipo, ProductCategory } from "@prisma/client";
 import {
   CATEGORIAS,
   TEXTOS,
+  TIPOS_DE_UNIDADE,
   traduzirAplicacao,
   traduzirChave,
   traduzirValor,
   type LocaleCatalogo,
   type TextosCatalogo,
 } from "./catalogo-i18n";
+
+/**
+ * O catalogo da PILI, folheado no site como uma revista.
+ *
+ * A ordem e a de um catalogo impresso:
+ *
+ *   1      capa
+ *   2      verso da capa: indice
+ *  (3)     a PILI — so quando o numero de produtos e impar (ver abaixo)
+ *   ...    um produto por pagina
+ *   N-1    frente da contracapa: enderecos, telefones e site
+ *   N      contracapa
+ *
+ * O total precisa ser par, como num livro: a capa abre sozinha, as paginas
+ * seguem aos pares e a contracapa fecha sozinha no verso. Com numero impar de
+ * produtos a conta nao fecha, e a pagina "a PILI" entra depois do indice.
+ *
+ * Em cada produto a foto fica do lado de fora da folha — a esquerda nas
+ * paginas pares, a direita nas impares — e o texto encosta na lombada: aberto
+ * em duas paginas, o catalogo fica espelhado. O numero da pagina tambem vai no
+ * canto de fora.
+ */
 
 // Vermelho Pili do manual (PANTONE 485 C · RAL 3020).
 const RED = "#E30613";
@@ -33,10 +56,42 @@ const STEEL = "#2A2A2A";
 const CONCRETE = "#6B6B6B";
 const CEMENT = "#9A9A9A";
 const MIST = "#D4D4D4";
-const PAPER = "#F5F5F5";
 const WHITE = "#FFFFFF";
 
 const MARGEM = 40;
+/** A4 em paisagem, em pontos. */
+const ALTURA_PAGINA = 595.28;
+const ALTURA_BARRA = 30;
+const ALTURA_RODAPE = 34;
+/** O que sobra entre a barra vermelha e o rodape. */
+const ALTURA_CORPO = ALTURA_PAGINA - ALTURA_BARRA - ALTURA_RODAPE;
+/** Coluna da foto nas paginas de produto. */
+const LARGURA_FOTO = 446;
+const ALTURA_MINIATURA = 112;
+const VAO = 3;
+
+/**
+ * O tamanho de cada foto na pagina do produto, em pontos: a grande e ate tres
+ * miniaturas embaixo. A rota recorta as fotos exatamente nesses tamanhos — o
+ * react-pdf estica a imagem com objectFit "cover" mas nao corta o que sobra,
+ * e a sobra vazava por cima da barra e das miniaturas.
+ */
+export function caixasDasFotos(quantidade: number): { largura: number; altura: number }[] {
+  if (quantidade <= 0) return [];
+  const miniaturas = Math.min(quantidade - 1, 3);
+  const grande = {
+    largura: LARGURA_FOTO,
+    altura: miniaturas > 0 ? ALTURA_CORPO - ALTURA_MINIATURA - VAO : ALTURA_CORPO,
+  };
+  const largura = (LARGURA_FOTO - VAO * (miniaturas - 1)) / miniaturas;
+  return [
+    grande,
+    ...Array.from({ length: miniaturas }, () => ({ largura, altura: ALTURA_MINIATURA })),
+  ];
+}
+
+/** A faixa de foto da capa, da contracapa e da pagina "a PILI". */
+export const FAIXA = { largura: 841.89, altura: 170 };
 
 /**
  * Fontes da marca embarcadas em public/fonts.
@@ -71,7 +126,7 @@ const s = StyleSheet.create({
   page: { fontFamily: "Archivo", fontSize: 9, color: BLACK },
 
   barra: {
-    height: 30,
+    height: ALTURA_BARRA,
     backgroundColor: RED,
     paddingHorizontal: MARGEM,
     flexDirection: "row",
@@ -80,150 +135,116 @@ const s = StyleSheet.create({
   },
   barraTexto: { fontSize: 8, fontWeight: 700, color: WHITE, letterSpacing: 2 },
 
-  hero: { width: "100%", objectFit: "cover" },
-  heroVazio: {
-    width: "100%",
-    backgroundColor: GRAPHITE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroVazioTexto: { fontSize: 9, color: CEMENT, letterSpacing: 2 },
-
-  faixa: {
-    backgroundColor: GRAPHITE,
-    paddingHorizontal: MARGEM,
-    paddingVertical: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  faixaNome: {
-    fontSize: 21,
-    fontWeight: 900,
-    color: WHITE,
-    lineHeight: 1.15,
-    maxWidth: 350,
-  },
-  faixaTagline: { fontSize: 9.5, color: CEMENT, marginTop: 6, maxWidth: 350 },
-  faixaLogo: { width: 92, height: 28, objectFit: "contain" },
-
-  stats: {
-    flexDirection: "row",
-    paddingHorizontal: MARGEM,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: MIST,
-  },
-  stat: { flex: 1, paddingRight: 12 },
-  statDivisor: { borderLeftWidth: 1, borderLeftColor: MIST, paddingLeft: 16 },
-  statValor: { fontFamily: "PlexMono", fontSize: 16, fontWeight: 700 },
-  statLabel: {
-    fontSize: 7,
-    fontWeight: 600,
-    color: CONCRETE,
-    letterSpacing: 1.6,
-    marginTop: 5,
-    textTransform: "uppercase",
-  },
-
-  bloco: { paddingHorizontal: MARGEM, paddingVertical: 18 },
-  blocoPapel: { backgroundColor: PAPER },
   eyebrow: {
     fontSize: 7.5,
     fontWeight: 700,
     letterSpacing: 2,
     textTransform: "uppercase",
-    marginBottom: 12,
+  },
+  regua: { width: 40, height: 3, backgroundColor: RED },
+
+  /* ---------- Pagina de produto ---------- */
+  produto: { height: ALTURA_CORPO, flexDirection: "row" },
+  fotos: { width: LARGURA_FOTO, height: ALTURA_CORPO },
+  semFoto: {
+    width: "100%",
+    height: ALTURA_CORPO,
+    backgroundColor: GRAPHITE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  semFotoTexto: { fontSize: 8, color: CEMENT, letterSpacing: 2 },
+  miniaturas: { flexDirection: "row", marginTop: VAO },
+  texto: { flex: 1, paddingTop: 26, paddingBottom: 22, paddingHorizontal: 30 },
+  nome: { fontSize: 21, fontWeight: 900, lineHeight: 1.12, marginTop: 8 },
+  tagline: { fontSize: 9.5, color: CONCRETE, marginTop: 5, lineHeight: 1.35 },
+  descricao: { fontSize: 8.5, color: STEEL, lineHeight: 1.5, marginTop: 14 },
+
+  destaques: {
+    flexDirection: "row",
+    marginTop: 14,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: MIST,
+  },
+  destaque: { flex: 1, paddingRight: 8 },
+  destaqueDivisor: { borderLeftWidth: 1, borderLeftColor: MIST, paddingLeft: 12 },
+  destaqueValor: { fontFamily: "PlexMono", fontSize: 13, fontWeight: 700 },
+  destaqueLabel: {
+    fontSize: 6.5,
+    fontWeight: 600,
+    color: CONCRETE,
+    letterSpacing: 1.4,
+    marginTop: 4,
+    textTransform: "uppercase",
   },
 
+  secao: { marginTop: 14 },
+  secaoTitulo: { marginBottom: 6 },
   specColunas: { flexDirection: "row" },
   specColuna: { flex: 1 },
-  specColunaDir: { marginLeft: 24 },
+  specColunaDir: { marginLeft: 18 },
   specLinha: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
-    paddingVertical: 6,
+    paddingVertical: 4.5,
     borderBottomWidth: 1,
     borderBottomColor: MIST,
   },
-  specChave: { fontSize: 8.5, color: STEEL, paddingRight: 8 },
-  specValor: { fontSize: 8.5, fontWeight: 700, textAlign: "right" },
+  specChave: { fontSize: 8, color: STEEL, paddingRight: 6 },
+  specValor: { fontSize: 8, fontWeight: 700, textAlign: "right" },
 
-  features: { flexDirection: "row", flexWrap: "wrap" },
-  feature: { width: "50%", flexDirection: "row", marginBottom: 12 },
-  featureIcone: { width: 24, paddingTop: 1 },
-  featureTexto: { flex: 1, paddingRight: 16 },
-  featureTitulo: { fontSize: 10, fontWeight: 700, marginBottom: 3 },
-  featureDesc: { fontSize: 8, color: CONCRETE, lineHeight: 1.45 },
+  diferenciais: { flexDirection: "row", flexWrap: "wrap" },
+  diferencial: { width: "50%", flexDirection: "row", marginBottom: 9 },
+  diferencialIcone: { width: 21, paddingTop: 1 },
+  diferencialTexto: { flex: 1, paddingRight: 12 },
+  diferencialTitulo: { fontSize: 8.5, fontWeight: 700, marginBottom: 2 },
+  diferencialDesc: { fontSize: 7.3, color: CONCRETE, lineHeight: 1.4 },
 
-  lead: { fontSize: 9.5, color: STEEL, lineHeight: 1.55 },
-
-  legendaFaixa: { backgroundColor: GRAPHITE, paddingHorizontal: 14, paddingVertical: 11 },
-  legendaTopo: { flexDirection: "row", alignItems: "center", marginBottom: 3 },
-  legendaNumero: {
-    fontFamily: "PlexMono",
-    fontSize: 8,
-    fontWeight: 700,
-    color: RED,
-    marginRight: 8,
-  },
-  legendaTitulo: { fontSize: 9.5, fontWeight: 700, color: WHITE },
-  legendaDesc: { fontSize: 7.5, color: CEMENT, lineHeight: 1.4 },
-
-  faq: { marginBottom: 10 },
-  faqPergunta: { fontSize: 9, fontWeight: 700, marginBottom: 3 },
-  faqResposta: { fontSize: 8, color: CONCRETE, lineHeight: 1.45 },
-
-  declaracao: { flexDirection: "row", marginHorizontal: MARGEM, marginTop: 20 },
-  declaracaoBarra: { width: 3, backgroundColor: RED, marginRight: 12 },
-  declaracaoTexto: { fontSize: 9.5, fontWeight: 700, lineHeight: 1.45, flex: 1 },
+  pedido: { marginTop: "auto", paddingTop: 14 },
+  pedidoTitulo: { fontSize: 13, fontWeight: 900, marginTop: 10 },
+  pedidoCanal: { fontFamily: "PlexMono", fontSize: 8, fontWeight: 700, color: STEEL, marginTop: 4 },
 
   rodape: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
+    height: ALTURA_RODAPE,
+    paddingHorizontal: MARGEM,
     borderTopWidth: 1,
     borderTopColor: MIST,
-    paddingHorizontal: MARGEM,
-    paddingVertical: 15,
-    flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: WHITE,
+    justifyContent: "space-between",
   },
-  rodapeAplicacoes: {
-    fontSize: 8.5,
-    fontWeight: 700,
-    marginBottom: 6,
-    maxWidth: 290,
-  },
-  rodapeContato: { fontSize: 7.5, color: STEEL, lineHeight: 1.55 },
-  botao: { backgroundColor: RED, paddingVertical: 11, paddingHorizontal: 20 },
-  botaoTexto: { fontSize: 9, fontWeight: 700, color: WHITE, letterSpacing: 0.4 },
+  rodapeTexto: { fontSize: 7, color: CONCRETE, letterSpacing: 0.6 },
+  rodapeSite: { fontSize: 7, fontWeight: 700, letterSpacing: 0.6 },
+  rodapeNumero: { fontFamily: "PlexMono", fontSize: 10, fontWeight: 700 },
 
+  /* ---------- Capa ---------- */
   capa: { backgroundColor: BLACK },
-  capaCorpo: { paddingHorizontal: MARGEM, paddingTop: 74 },
-  capaLogo: { width: 148, height: 46, objectFit: "contain", marginBottom: 52 },
-  capaTitulo: { fontSize: 38, fontWeight: 900, color: WHITE, lineHeight: 1.1, maxWidth: 400 },
-  capaRegua: { width: 64, height: 4, backgroundColor: RED, marginVertical: 22 },
-  capaSubtitulo: { fontSize: 12, color: CEMENT, maxWidth: 340, lineHeight: 1.5 },
+  // A faixa de foto comeca a 351 pt do topo: o texto da capa tem de acabar
+  // antes, com folga — titulo e subtitulo numa linha so.
+  capaCorpo: { paddingHorizontal: MARGEM, paddingTop: 52 },
+  capaLogo: { width: 148, height: 46, objectFit: "contain", marginBottom: 38 },
+  capaTitulo: { fontSize: 40, fontWeight: 900, color: WHITE, lineHeight: 1.1 },
+  capaRegua: { width: 64, height: 4, backgroundColor: RED, marginVertical: 18 },
+  capaSubtitulo: { fontSize: 12, color: CEMENT, lineHeight: 1.5 },
   capaChamada: {
     fontFamily: "PlexMono",
     fontSize: 11,
     fontWeight: 700,
     color: WHITE,
-    marginTop: 26,
+    marginTop: 14,
   },
   capaImagem: {
     position: "absolute",
     bottom: 74,
     left: 0,
-    right: 0,
-    // Proporcional a altura util da paisagem (595 pt), como as demais alturas.
-    height: 170,
-    objectFit: "cover",
+    width: FAIXA.largura,
+    height: FAIXA.altura,
   },
   capaRodape: {
     position: "absolute",
@@ -239,31 +260,30 @@ const s = StyleSheet.create({
   },
   capaRodapeTexto: { fontSize: 8, color: CEMENT, letterSpacing: 1 },
 
+  /* ---------- Indice ---------- */
+  indice: { paddingHorizontal: MARGEM, paddingTop: 28 },
   indiceTitulo: { fontSize: 26, fontWeight: 900, marginBottom: 4 },
   indiceLegenda: { fontSize: 9, color: CONCRETE },
-  indiceGrupo: { marginTop: 14 },
-  indiceGrupoTitulo: {
-    fontSize: 8,
-    fontWeight: 700,
-    color: RED,
-    letterSpacing: 2,
-    textTransform: "uppercase",
-    marginBottom: 6,
-  },
+  indiceColunas: { flexDirection: "row", marginTop: 8 },
+  indiceColuna: { flex: 1 },
+  indiceColunaDir: { marginLeft: 36 },
+  indiceGrupo: { marginTop: 16 },
+  indiceGrupoTitulo: { color: RED, marginBottom: 4 },
   indiceLinha: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    paddingVertical: 4,
+    alignItems: "center",
+    paddingVertical: 5,
     borderBottomWidth: 1,
     borderBottomColor: MIST,
   },
-  indiceNome: {
-    fontSize: 9.5,
-    fontWeight: 600,
-    maxLines: 1,
-    textOverflow: "ellipsis",
+  indicePagina: {
+    fontFamily: "PlexMono",
+    fontSize: 10,
+    fontWeight: 700,
+    color: RED,
+    width: 30,
   },
+  indiceNome: { fontSize: 9.5, fontWeight: 600, maxLines: 1, textOverflow: "ellipsis" },
   indiceResumo: {
     fontSize: 7,
     color: CONCRETE,
@@ -271,47 +291,92 @@ const s = StyleSheet.create({
     maxLines: 1,
     textOverflow: "ellipsis",
   },
-  indicePagina: { fontFamily: "PlexMono", fontSize: 9, fontWeight: 700 },
 
-  contracapa: { backgroundColor: BLACK },
-  contracapaCorpo: { paddingHorizontal: MARGEM, paddingTop: 110 },
-  contracapaTitulo: {
-    fontSize: 28,
-    fontWeight: 900,
-    color: WHITE,
-    maxWidth: 380,
-    lineHeight: 1.15,
+  /* ---------- A PILI ---------- */
+  numeros: { flexDirection: "row", marginTop: 22 },
+  numero: { flex: 1, paddingRight: 10 },
+  numeroDivisor: { borderLeftWidth: 1, borderLeftColor: MIST, paddingLeft: 14 },
+  numeroValor: { fontFamily: "PlexMono", fontSize: 20, fontWeight: 700 },
+  numeroLabel: {
+    fontSize: 6.5,
+    fontWeight: 600,
+    color: CONCRETE,
+    letterSpacing: 1.4,
+    marginTop: 5,
+    textTransform: "uppercase",
   },
-  contracapaTexto: {
-    fontSize: 10,
-    color: CEMENT,
-    lineHeight: 1.6,
-    maxWidth: 350,
-    marginTop: 18,
+  declaracao: { flexDirection: "row", marginTop: 22 },
+  declaracaoBarra: { width: 3, backgroundColor: RED, marginRight: 12 },
+  declaracaoTexto: { fontSize: 11, fontWeight: 700, lineHeight: 1.45, flex: 1 },
+
+  /* ---------- Enderecos (frente da contracapa) ---------- */
+  contato: { paddingHorizontal: MARGEM, paddingTop: 44 },
+  contatoTitulo: { fontSize: 30, fontWeight: 900, lineHeight: 1.15 },
+  contatoTexto: {
+    fontSize: 9.5,
+    color: STEEL,
+    lineHeight: 1.55,
+    marginTop: 10,
+    maxWidth: 440,
   },
-  contatoLinha: { flexDirection: "row", marginTop: 34 },
-  contatoColuna: { flex: 1 },
-  contatoLabel: {
-    fontSize: 7,
+  canais: {
+    flexDirection: "row",
+    marginTop: 34,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: MIST,
+  },
+  canal: { flex: 1, paddingRight: 10 },
+  canalLabel: {
+    fontSize: 6.5,
     fontWeight: 700,
     color: CONCRETE,
     letterSpacing: 1.6,
     textTransform: "uppercase",
-    marginBottom: 6,
+    marginBottom: 5,
   },
-  contatoValor: { fontSize: 10, color: WHITE, lineHeight: 1.6 },
-  contracapaSite: { fontSize: 18, fontWeight: 700, color: RED, marginTop: 42 },
-  contracapaRazao: {
+  canalValor: { fontFamily: "PlexMono", fontSize: 11, fontWeight: 700 },
+  unidadesTitulo: { color: RED, marginTop: 34, marginBottom: 4 },
+  unidades: { flexDirection: "row", flexWrap: "wrap" },
+  unidade: { paddingRight: 16, paddingTop: 10 },
+  unidadeNome: { fontSize: 10, fontWeight: 700 },
+  unidadeTipo: {
+    fontSize: 6,
+    fontWeight: 600,
+    color: CONCRETE,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    marginTop: 2,
+  },
+  unidadeEndereco: { fontSize: 8.5, color: STEEL, lineHeight: 1.5, marginTop: 5 },
+  unidadeTelefone: { fontFamily: "PlexMono", fontSize: 9, fontWeight: 700, marginTop: 4 },
+  chamada: {
     position: "absolute",
-    bottom: 0,
     left: 0,
     right: 0,
+    bottom: ALTURA_RODAPE,
+    height: 86,
+    backgroundColor: GRAPHITE,
     paddingHorizontal: MARGEM,
-    paddingVertical: 20,
-    borderTopWidth: 1,
-    borderTopColor: STEEL,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-  contracapaRazaoTexto: { fontSize: 7.5, color: CONCRETE, lineHeight: 1.5 },
+  chamadaTexto: { fontSize: 20, fontWeight: 900, color: WHITE },
+  chamadaCanal: { fontFamily: "PlexMono", fontSize: 10, fontWeight: 700, color: RED },
+
+  /* ---------- Contracapa ---------- */
+  contracapa: { backgroundColor: BLACK },
+  contracapaCorpo: { paddingHorizontal: MARGEM, paddingTop: 52 },
+  contracapaTexto: {
+    fontSize: 11,
+    color: CEMENT,
+    lineHeight: 1.6,
+    maxWidth: 380,
+  },
+  contracapaSite: { fontSize: 22, fontWeight: 700, color: RED, marginTop: 26 },
+  contracapaRazaoTexto: { fontSize: 7.5, color: CONCRETE, letterSpacing: 0.6 },
 });
 
 /**
@@ -430,8 +495,13 @@ export interface ProdutoPdf {
   specs: { key: string; value: string }[];
   features: { title: string; description: string; icon: string | null }[];
   aplicacoes: string[];
-  faqs: { question: string; answer: string }[];
+  /**
+   * A primeira e a foto grande; as seguintes, ate tres, as miniaturas — ja
+   * recortadas nos tamanhos de `caixasDasFotos`.
+   */
   imagens: string[];
+  /** A primeira foto recortada na FAIXA, para capa e contracapa. */
+  faixa: string | null;
 }
 
 export interface ContatoPdf {
@@ -444,14 +514,25 @@ export interface ContatoPdf {
   cnpj: string;
 }
 
+/** Unidade alem da matriz (cadastro de filiais do painel). */
+export interface UnidadePdf {
+  nome: string;
+  tipo: FilialTipo;
+  endereco: string;
+  cidade: string;
+  uf: string;
+  cep: string | null;
+  telefone: string | null;
+}
+
 export interface CatalogoPdfProps {
   produtos: ProdutoPdf[];
   locale: LocaleCatalogo;
-  /** Numeros institucionais do site, usados na faixa da pagina de detalhe. */
+  /** Numeros institucionais do site, usados na pagina "a PILI". */
   stats: { equipamentos: string; paises: string; anos: string };
-  logoDataUri: string;
   logoWhiteDataUri: string;
   contato: ContatoPdf;
+  unidades: UnidadePdf[];
   geradoEm: string;
 }
 
@@ -472,7 +553,10 @@ function ordenar(produtos: ProdutoPdf[]): ProdutoPdf[] {
   );
 }
 
-/** Os tres numeros de destaque do topo da ficha. */
+/** "4" -> "04": o numero da pagina e o do indice saem iguais. */
+const numeroDaPagina = (n: number) => String(n).padStart(2, "0");
+
+/** Os tres numeros de destaque do produto. */
 function destaques(
   p: ProdutoPdf,
   t: TextosCatalogo,
@@ -508,37 +592,23 @@ function destaques(
   return escolhidos;
 }
 
-function Rodape({
-  p,
-  t,
-  contato,
-  locale,
-}: {
-  p: ProdutoPdf;
-  t: TextosCatalogo;
-  contato: ContatoPdf;
-  locale: LocaleCatalogo;
-}) {
-  const apps = p.aplicacoes
-    .map((a) => traduzirAplicacao(a, locale))
-    .join(" · ");
-
-  return (
-    <View style={s.rodape} fixed>
-      <View>
-        {apps ? <Text style={s.rodapeAplicacoes}>{apps}</Text> : null}
-        <Text style={s.rodapeContato}>
-          {contato.telefone}    WhatsApp {contato.whatsapp}
-        </Text>
-        <Text style={s.rodapeContato}>
-          {contato.email}    {contato.site}
-        </Text>
-      </View>
-      <View style={s.botao}>
-        <Text style={s.botaoTexto}>{t.cta}</Text>
-      </View>
-    </View>
-  );
+/**
+ * Divide os grupos do indice em duas colunas sem partir nenhum grupo: a
+ * primeira coluna leva grupos ate passar da metade das linhas.
+ */
+function colunasDoIndice<G extends { itens: unknown[] }>(grupos: G[]): [G[], G[]] {
+  const peso = (g: G) => g.itens.length + 1.5;
+  const total = grupos.reduce((n, g) => n + peso(g), 0);
+  let acumulado = 0;
+  let corte = grupos.length;
+  for (const [i, g] of grupos.entries()) {
+    if (i > 0 && acumulado + peso(g) / 2 > total / 2) {
+      corte = i;
+      break;
+    }
+    acumulado += peso(g);
+  }
+  return [grupos.slice(0, corte), grupos.slice(corte)];
 }
 
 function Cabecalho({ t }: { t: TextosCatalogo }) {
@@ -550,323 +620,170 @@ function Cabecalho({ t }: { t: TextosCatalogo }) {
   );
 }
 
-function PaginaFicha({
-  p,
-  t,
-  locale,
-  logoWhiteDataUri,
-  contato,
+/**
+ * Rodape das paginas internas: o numero no canto de fora da folha (esquerda
+ * nas pares, direita nas impares) e o assunto da pagina do lado da lombada.
+ */
+function Rodape({
+  numero,
+  texto,
+  site,
 }: {
-  p: ProdutoPdf;
-  t: TextosCatalogo;
-  locale: LocaleCatalogo;
-  logoWhiteDataUri: string;
-  contato: ContatoPdf;
+  numero: number;
+  texto: string;
+  site: string;
 }) {
-  const stats = destaques(p, t, locale);
-  const temFicha = p.specs.length > 0;
-  const metade = Math.ceil(p.specs.length / 2);
-  const colunas = [p.specs.slice(0, metade), p.specs.slice(metade)];
-  const features = p.features.slice(0, 4);
-  /**
-   * Sem ficha tecnica sobra pagina: a foto cresce para ocupar. Quando nem foto
-   * existe, o bloco cinza fica menor — placeholder gigante so chama atencao
-   * para o que falta.
-   *
-   * Os valores foram recalculados para a paisagem: a altura util caiu de 842
-   * para 595 pt, e as alturas do retrato estouravam a pagina. Em paisagem a
-   * foto tambem e mais larga, entao precisa de menos altura para o mesmo peso
-   * visual.
-   */
-  const alturaHero = temFicha
-    ? features.length >= 4
-      ? 118
-      : 140
-    : p.imagens[0]
-      ? 250
-      : 150;
-
+  const par = numero % 2 === 0;
   return (
-    <Page size="A4" orientation="landscape" style={s.page} wrap={false}>
-      <Cabecalho t={t} />
-
-      {p.imagens[0] ? (
-        <Image src={p.imagens[0]} style={[s.hero, { height: alturaHero }]} />
-      ) : (
-        <View style={[s.heroVazio, { height: alturaHero }]}>
-          <Text style={s.heroVazioTexto}>{t.semFoto.toUpperCase()}</Text>
-        </View>
-      )}
-
-      <View style={s.faixa}>
-        <View>
-          <Text style={s.faixaNome}>{p.name}</Text>
-          {p.tagline ? <Text style={s.faixaTagline}>{p.tagline}</Text> : null}
-        </View>
-        <Image src={logoWhiteDataUri} style={s.faixaLogo} />
+    <View style={[s.rodape, { flexDirection: par ? "row" : "row-reverse" }]}>
+      <View style={{ flexDirection: par ? "row" : "row-reverse", alignItems: "center" }}>
+        <Text style={s.rodapeNumero}>{numeroDaPagina(numero)}</Text>
+        <View
+          style={{
+            width: 1,
+            height: 10,
+            backgroundColor: MIST,
+            marginHorizontal: 10,
+          }}
+        />
+        <Text style={s.rodapeSite}>{site}</Text>
       </View>
-
-      {stats.length > 0 ? (
-        <View style={s.stats}>
-          {stats.map((d, i) => (
-            <View key={i} style={[s.stat, i > 0 ? s.statDivisor : {}]}>
-              <Text style={[s.statValor, i === 0 ? { color: RED } : {}]}>
-                {d.valor}
-              </Text>
-              <Text style={s.statLabel}>{d.label}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {temFicha ? (
-        <View style={[s.bloco, s.blocoPapel]}>
-          <Text style={s.eyebrow}>{t.specsTitulo}</Text>
-          <View style={s.specColunas}>
-            {colunas.map((coluna, ci) => (
-              <View
-                key={ci}
-                style={[s.specColuna, ci === 1 ? s.specColunaDir : {}]}
-              >
-                {coluna.map((sp, i) => (
-                  <View key={i} style={s.specLinha}>
-                    <Text style={s.specChave}>
-                      {traduzirChave(sp.key, locale)}
-                    </Text>
-                    <Text style={s.specValor}>
-                      {traduzirValor(sp.value, locale)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : (
-        <View style={[s.bloco, s.blocoPapel]}>
-          <Text style={s.lead}>{p.description}</Text>
-        </View>
-      )}
-
-      {features.length > 0 ? (
-        <View style={s.bloco}>
-          <View style={s.features}>
-            {features.map((f, i) => (
-              <View key={i} style={s.feature} wrap={false}>
-                <View style={s.featureIcone}>
-                  <Icone nome={f.icon} />
-                </View>
-                <View style={s.featureTexto}>
-                  <Text style={s.featureTitulo}>{f.title}</Text>
-                  <Text style={s.featureDesc}>{f.description}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      <Rodape p={p} t={t} contato={contato} locale={locale} />
-    </Page>
+      <Text style={s.rodapeTexto}>{texto}</Text>
+    </View>
   );
 }
 
-function PaginaDetalhe({
+function PaginaProduto({
   p,
   t,
   locale,
-  logoDataUri,
+  numero,
   contato,
-  stats,
 }: {
   p: ProdutoPdf;
   t: TextosCatalogo;
   locale: LocaleCatalogo;
-  logoDataUri: string;
+  numero: number;
   contato: ContatoPdf;
-  stats: { equipamentos: string; paises: string; anos: string };
 }) {
-  const extras = p.imagens.slice(1, 4);
-
+  const numeros = destaques(p, t, locale);
+  const caixas = caixasDasFotos(p.imagens.length);
+  const metade = Math.ceil(p.specs.length / 2);
+  const colunas = [p.specs.slice(0, metade), p.specs.slice(metade)].filter((c) => c.length > 0);
+  const diferenciais = p.features.slice(0, 4);
   /**
-   * Legendas numeradas das fotos: primeiro o que sobrou dos diferenciais,
-   * depois as specs estruturais. Nada aqui e inventado — tudo vem do banco.
+   * Produto com pouca ficha tecnica tem mais texto de apresentacao: a
+   * descricao ganha as linhas que a tabela nao usa.
    */
-  const ordemEditorial = ["Estrutura", "Acionamento", "Tipo", "Motor", "Normas"];
-  const legendas = [
-    ...p.features.slice(4).map((f) => ({ titulo: f.title, desc: f.description })),
-    ...ordemEditorial
-      .map((chave) => p.specs.find((sp) => sp.key === chave))
-      .filter((sp) => sp !== undefined)
-      .map((sp) => ({
-        titulo: traduzirChave(sp.key, locale),
-        desc: traduzirValor(sp.value, locale),
-      })),
-    ...p.features.map((f) => ({ titulo: f.title, desc: f.description })),
-  ];
-
-  /**
-   * Com uma foto so a pagina fica com meio palmo de branco. As duvidas
-   * frequentes do proprio produto preenchem melhor que espaco vazio.
-   */
-  const temBlocoDeFicha =
-    extras.length === 0 && (p.specs.length > 0 || p.features.length > 0);
-  const faqs = extras.length === 1 && !temBlocoDeFicha ? p.faqs.slice(0, 3) : [];
+  const linhasDaDescricao = p.specs.length > 4 ? 5 : p.specs.length > 0 ? 8 : 12;
+  const aplicacoes = p.aplicacoes.map((a) => traduzirAplicacao(a, locale));
+  const rodape = [CATEGORIAS[p.category][locale], ...aplicacoes].join("  ·  ");
 
   return (
-    <Page size="A4" orientation="landscape" style={s.page} wrap={false}>
+    <Page size="A4" orientation="landscape" style={s.page}>
       <Cabecalho t={t} />
-
-      <View style={[s.bloco, { paddingBottom: 10 }]}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <View style={{ flex: 1, paddingRight: 20 }}>
-            <Text style={[s.eyebrow, { color: RED, marginBottom: 8 }]}>
-              {t.detalhesEyebrow}
-            </Text>
-            <Text style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.2 }}>
-              {p.name} — {t.porDentro}
-            </Text>
-          </View>
-          <Image
-            src={logoDataUri}
-            style={{ width: 82, height: 26, objectFit: "contain" }}
-          />
+      <View style={[s.produto, { flexDirection: numero % 2 === 0 ? "row" : "row-reverse" }]}>
+        <View style={s.fotos}>
+          {p.imagens[0] && caixas[0] ? (
+            <Image
+              src={p.imagens[0]}
+              style={{ width: caixas[0].largura, height: caixas[0].altura }}
+            />
+          ) : (
+            <View style={s.semFoto}>
+              <Text style={s.semFotoTexto}>{t.semFoto.toUpperCase()}</Text>
+            </View>
+          )}
+          {caixas.length > 1 ? (
+            <View style={s.miniaturas}>
+              {caixas.slice(1).map((caixa, i) => (
+                <Image
+                  key={i}
+                  src={p.imagens[i + 1]}
+                  style={{
+                    width: caixa.largura,
+                    height: caixa.altura,
+                    marginLeft: i > 0 ? VAO : 0,
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
         </View>
-        {p.description ? (
-          <Text style={[s.lead, { marginTop: 14 }]}>{p.description}</Text>
-        ) : null}
-      </View>
 
-      {extras.length > 0 ? (
-        <View>
-          <Image
-            src={extras[0]}
-            style={{
-              width: "100%",
-              height: extras.length > 1 ? (legendas.length ? 190 : 236) : 248,
-              objectFit: "cover",
-            }}
-          />
-          {legendas[0] ? (
-            <View style={s.legendaFaixa}>
-              <View style={s.legendaTopo}>
-                <Text style={s.legendaNumero}>01</Text>
-                <Text style={s.legendaTitulo}>{legendas[0].titulo}</Text>
-              </View>
-              <Text style={s.legendaDesc}>{legendas[0].desc}</Text>
+        <View style={s.texto}>
+          <Text style={[s.eyebrow, { color: RED }]}>{CATEGORIAS[p.category][locale]}</Text>
+          <Text style={[s.nome, { maxLines: 3 }]}>{p.name}</Text>
+          {p.tagline ? <Text style={s.tagline}>{p.tagline}</Text> : null}
+          {p.description ? (
+            <Text style={[s.descricao, { maxLines: linhasDaDescricao, textOverflow: "ellipsis" }]}>
+              {p.description}
+            </Text>
+          ) : null}
+
+          {numeros.length > 0 ? (
+            <View style={s.destaques}>
+              {numeros.map((d, i) => (
+                <View key={i} style={[s.destaque, i > 0 ? s.destaqueDivisor : {}]}>
+                  <Text style={[s.destaqueValor, i === 0 ? { color: RED } : {}]}>
+                    {d.valor}
+                  </Text>
+                  <Text style={s.destaqueLabel}>{d.label}</Text>
+                </View>
+              ))}
             </View>
           ) : null}
 
-          {extras.length > 1 ? (
-            <View style={{ flexDirection: "row" }}>
-              {extras.slice(1).map((img, i) => {
-                const legenda = legendas[i + 1];
-                return (
-                  <View
-                    key={i}
-                    style={{
-                      flex: 1,
-                      marginRight: i === 0 && extras.length > 2 ? 2 : 0,
-                    }}
-                  >
-                    <Image
-                      src={img}
-                      style={{
-                        width: "100%",
-                        height: legendas.length ? 146 : 182,
-                        objectFit: "cover",
-                      }}
-                    />
-                    {legenda ? (
-                      <View style={[s.legendaFaixa, { minHeight: 66 }]}>
-                        <View style={s.legendaTopo}>
-                          <Text style={s.legendaNumero}>0{i + 2}</Text>
-                          <Text style={s.legendaTitulo}>{legenda.titulo}</Text>
-                        </View>
-                        <Text style={s.legendaDesc}>{legenda.desc}</Text>
+          {colunas.length > 0 ? (
+            <View style={s.secao}>
+              <Text style={[s.eyebrow, s.secaoTitulo]}>{t.specsTitulo}</Text>
+              <View style={s.specColunas}>
+                {colunas.map((coluna, ci) => (
+                  <View key={ci} style={[s.specColuna, ci === 1 ? s.specColunaDir : {}]}>
+                    {coluna.map((sp, i) => (
+                      <View key={i} style={s.specLinha}>
+                        <Text style={s.specChave}>{traduzirChave(sp.key, locale)}</Text>
+                        <Text style={s.specValor}>{traduzirValor(sp.value, locale)}</Text>
                       </View>
-                    ) : null}
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
-        </View>
-      ) : temBlocoDeFicha ? (
-        <View style={[s.bloco, s.blocoPapel]}>
-          <Text style={s.eyebrow}>{t.fichaTitulo}</Text>
-          {/* Duas colunas: em lista unica a ficha nao cabe com os diferenciais. */}
-          <View style={s.specColunas}>
-            {[
-              p.specs.slice(0, Math.ceil(p.specs.length / 2)),
-              p.specs.slice(Math.ceil(p.specs.length / 2)),
-            ].map((coluna, ci) => (
-              <View
-                key={ci}
-                style={[s.specColuna, ci === 1 ? s.specColunaDir : {}]}
-              >
-                {coluna.map((sp, i) => (
-                  <View key={i} style={s.specLinha}>
-                    <Text style={s.specChave}>
-                      {traduzirChave(sp.key, locale)}
-                    </Text>
-                    <Text style={s.specValor}>
-                      {traduzirValor(sp.value, locale)}
-                    </Text>
+                    ))}
                   </View>
                 ))}
               </View>
-            ))}
-          </View>
-          <View style={[s.features, { marginTop: 16 }]}>
-            {p.features.slice(0, 4).map((f, i) => (
-              <View key={`f-${i}`} style={s.feature} wrap={false}>
-                <View style={s.featureIcone}>
-                  <Icone nome={f.icon} />
-                </View>
-                <View style={s.featureTexto}>
-                  <Text style={s.featureTitulo}>{f.title}</Text>
-                  <Text style={s.featureDesc}>{f.description}</Text>
-                </View>
+            </View>
+          ) : null}
+
+          {diferenciais.length > 0 ? (
+            <View style={s.secao}>
+              <Text style={[s.eyebrow, s.secaoTitulo]}>{t.diferenciais}</Text>
+              <View style={s.diferenciais}>
+                {diferenciais.map((f, i) => (
+                  <View key={i} style={s.diferencial} wrap={false}>
+                    <View style={s.diferencialIcone}>
+                      <Icone nome={f.icon} />
+                    </View>
+                    <View style={s.diferencialTexto}>
+                      <Text style={s.diferencialTitulo}>{f.title}</Text>
+                      <Text style={[s.diferencialDesc, { maxLines: 3, textOverflow: "ellipsis" }]}>
+                        {f.description}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
               </View>
-            ))}
+            </View>
+          ) : null}
+
+          {/* Toda pagina de produto termina pedindo o orcamento. */}
+          <View style={s.pedido}>
+            <View style={s.regua} />
+            <Text style={s.pedidoTitulo}>{t.cta}</Text>
+            <Text style={s.pedidoCanal}>
+              WhatsApp {contato.whatsapp}    {contato.email}
+            </Text>
           </View>
         </View>
-      ) : null}
-
-      {faqs.length > 0 ? (
-        <View style={[s.bloco, { paddingBottom: 4 }]}>
-          <Text style={s.eyebrow}>{t.duvidas}</Text>
-          {faqs.map((f, i) => (
-            <View key={i} style={s.faq} wrap={false}>
-              <Text style={s.faqPergunta}>{f.question}</Text>
-              <Text style={s.faqResposta}>{f.answer}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {extras.length < 2 && !temBlocoDeFicha ? (
-        <View style={[s.stats, { borderTopWidth: 1, borderTopColor: MIST }]}>
-          {[
-            { valor: stats.equipamentos, label: t.statEquipamentos },
-            { valor: stats.paises, label: t.statPaises },
-            { valor: stats.anos, label: t.statAnos },
-          ].map((d, i) => (
-            <View key={i} style={[s.stat, i > 0 ? s.statDivisor : {}]}>
-              <Text style={[s.statValor, { fontSize: 14 }]}>{d.valor}</Text>
-              <Text style={s.statLabel}>{d.label}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      <View style={s.declaracao}>
-        <View style={s.declaracaoBarra} />
-        <Text style={s.declaracaoTexto}>{t.declaracao}</Text>
       </View>
-
-      <Rodape p={p} t={t} contato={contato} locale={locale} />
+      <Rodape numero={numero} texto={rodape} site={contato.site} />
     </Page>
   );
 }
@@ -875,35 +792,46 @@ export function CatalogoPdf({
   produtos,
   locale,
   stats,
-  logoDataUri,
   logoWhiteDataUri,
   contato,
+  unidades,
   geradoEm,
 }: CatalogoPdfProps) {
   registrarFontes();
 
   const t = TEXTOS[locale];
   const lista = ordenar(produtos);
-  /**
-   * Capa (1), indice (2), apresentacao (3); cada produto ocupa a abertura
-   * seguinte, comecando na 4.
-   *
-   * A apresentacao existe para alinhar as aberturas. Sem ela a ficha caia em
-   * pagina impar e o leitor mostrava o "por dentro" de um produto ao lado da
-   * ficha do produto seguinte -- duas coisas sem relacao na mesma tela. Com
-   * ela, ficha e detalhe do mesmo equipamento ficam sempre lado a lado.
-   */
-  const paginaDoProduto = (i: number) => 4 + i * 2;
+  const temSobre = lista.length % 2 === 1;
+  const primeiraDoProduto = temSobre ? 4 : 3;
+  const paginaDosEnderecos = primeiraDoProduto + lista.length;
 
   const grupos = ORDEM_CATEGORIAS.map((cat) => ({
     cat,
     label: CATEGORIAS[cat][locale],
     itens: lista
-      .map((p, i) => ({ p, pagina: paginaDoProduto(i) }))
+      .map((p, i) => ({ p, pagina: primeiraDoProduto + i }))
       .filter(({ p }) => p.category === cat),
   })).filter((g) => g.itens.length > 0);
+  const colunasIndice = colunasDoIndice(grupos);
+  /** Ate tres unidades dividem a linha; mais que isso, quatro por linha. */
+  const larguraDaUnidade = unidades.length + 1 <= 3 ? "33.33%" : "25%";
 
-  const imagemDaCapa = lista.find((p) => p.imagens.length > 0)?.imagens[0];
+  /**
+   * Capa, contracapa e "a PILI" com fotos de categorias diferentes: produtos
+   * da mesma linha costumam ter fotos quase iguais (o tombador de 10 m e o de
+   * 11 m, por exemplo), e capa e contracapa pareceriam repetidas.
+   */
+  const comFoto = lista.filter((p) => p.faixa);
+  const capa = comFoto[0];
+  const outra = (usadas: (ProdutoPdf | undefined)[]) =>
+    comFoto.find((p) => !usadas.some((u) => u && u.category === p.category)) ??
+    comFoto.find((p) => !usadas.includes(p)) ??
+    capa;
+  const contracapa = outra([capa]);
+  const sobre = outra([capa, contracapa]);
+  const fotoDaCapa = capa?.faixa;
+  const fotoDaContracapa = contracapa?.faixa;
+  const fotoDoSobre = sobre?.faixa;
 
   return (
     <Document
@@ -912,6 +840,7 @@ export function CatalogoPdf({
       subject={t.capaSubtitulo}
       language={locale === "es" ? "es-419" : locale}
     >
+      {/* 1 — capa */}
       <Page size="A4" orientation="landscape" style={[s.page, s.capa]}>
         <Cabecalho t={t} />
         <View style={s.capaCorpo}>
@@ -921,131 +850,156 @@ export function CatalogoPdf({
           <Text style={s.capaSubtitulo}>{t.capaSubtitulo}</Text>
           <Text style={s.capaChamada}>{t.capaChamada}</Text>
         </View>
-        {imagemDaCapa ? (
-          <Image src={imagemDaCapa} style={s.capaImagem} />
-        ) : null}
+        {fotoDaCapa ? <Image src={fotoDaCapa} style={s.capaImagem} /> : null}
         <View style={s.capaRodape}>
           <Text style={s.capaRodapeTexto}>{contato.site}</Text>
           <Text style={s.capaRodapeTexto}>{geradoEm}</Text>
         </View>
       </Page>
 
+      {/* 2 — verso da capa: indice */}
       <Page size="A4" orientation="landscape" style={s.page}>
         <Cabecalho t={t} />
-        <View style={[s.bloco, { paddingTop: 28 }]}>
+        <View style={s.indice}>
           <Text style={s.indiceTitulo}>{t.indiceTitulo}</Text>
           <Text style={s.indiceLegenda}>{t.indiceLegenda}</Text>
-          {grupos.map((g) => (
-            <View key={g.cat} style={s.indiceGrupo}>
-              <Text style={s.indiceGrupoTitulo}>{g.label}</Text>
-              {g.itens.map(({ p, pagina }) => (
-                <View key={p.slug} style={s.indiceLinha}>
-                  <View style={{ flex: 1, paddingRight: 16 }}>
-                    <Text style={s.indiceNome}>{p.name}</Text>
-                    {p.tagline ? (
-                      <Text style={s.indiceResumo}>{p.tagline}</Text>
-                    ) : null}
+          <View style={s.indiceColunas}>
+            {colunasIndice.map((coluna, ci) => (
+              <View key={ci} style={[s.indiceColuna, ci === 1 ? s.indiceColunaDir : {}]}>
+                {coluna.map((g) => (
+                  <View key={g.cat} style={s.indiceGrupo}>
+                    <Text style={[s.eyebrow, s.indiceGrupoTitulo]}>{g.label}</Text>
+                    {g.itens.map(({ p, pagina }) => (
+                      <View key={p.slug} style={s.indiceLinha}>
+                        <Text style={s.indicePagina}>{numeroDaPagina(pagina)}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.indiceNome}>{p.name}</Text>
+                          {p.tagline ? <Text style={s.indiceResumo}>{p.tagline}</Text> : null}
+                        </View>
+                      </View>
+                    ))}
                   </View>
-                  <Text style={s.indicePagina}>{pagina}</Text>
-                </View>
-              ))}
-            </View>
-          ))}
+                ))}
+              </View>
+            ))}
+          </View>
         </View>
+        <Rodape numero={2} texto={t.indiceTitulo} site={contato.site} />
       </Page>
 
-      {/*
-        Apresentacao: par do indice na abertura, e o que alinha o catalogo.
-        Sem esta pagina a ficha de cada produto caia em pagina impar e o
-        leitor mostrava o detalhe de um equipamento ao lado da ficha do
-        seguinte. Nao e pagina de enchimento: explica como ler a ficha e
-        fecha com os numeros da fabrica.
-      */}
+      {/* 3 — a PILI, so para fechar o total par */}
+      {temSobre ? (
+        <Page size="A4" orientation="landscape" style={s.page}>
+          <Cabecalho t={t} />
+          <View style={[s.contato, { paddingTop: 40 }]}>
+            <Text style={[s.eyebrow, { color: RED }]}>{t.desde}</Text>
+            <Text style={[s.nome, { fontSize: 30 }]}>{t.sobreTitulo}</Text>
+            <Text style={[s.tagline, { fontSize: 11, marginTop: 8 }]}>{t.capaSubtitulo}</Text>
+            <View style={{ flexDirection: "row", marginTop: 4 }}>
+              <View style={{ flex: 1, paddingRight: 36 }}>
+                <View style={s.declaracao}>
+                  <View style={s.declaracaoBarra} />
+                  <Text style={s.declaracaoTexto}>{t.declaracao}</Text>
+                </View>
+                <Text style={[s.descricao, { marginTop: 16 }]}>{t.normasTexto}</Text>
+              </View>
+              <View style={[s.numeros, { flex: 1 }]}>
+                {[
+                  { valor: stats.equipamentos, label: t.statEquipamentos },
+                  { valor: stats.paises, label: t.statPaises },
+                  { valor: stats.anos, label: t.statAnos },
+                ].map((d, i) => (
+                  <View key={i} style={[s.numero, i > 0 ? s.numeroDivisor : {}]}>
+                    <Text style={[s.numeroValor, i === 0 ? { color: RED } : {}]}>{d.valor}</Text>
+                    <Text style={s.numeroLabel}>{d.label}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          </View>
+          {fotoDoSobre ? (
+            <Image src={fotoDoSobre} style={[s.capaImagem, { bottom: ALTURA_RODAPE }]} />
+          ) : null}
+          <Rodape numero={3} texto={t.sobreTitulo} site={contato.site} />
+        </Page>
+      ) : null}
+
+      {/* um produto por pagina */}
+      {lista.map((p, i) => (
+        <PaginaProduto
+          key={p.slug}
+          p={p}
+          t={t}
+          locale={locale}
+          numero={primeiraDoProduto + i}
+          contato={contato}
+        />
+      ))}
+
+      {/* frente da contracapa: enderecos e site */}
       <Page size="A4" orientation="landscape" style={s.page}>
         <Cabecalho t={t} />
-        <View style={[s.bloco, { paddingTop: 28 }]}>
-          <Text style={s.indiceTitulo}>{t.comoLerTitulo}</Text>
-          <Text style={s.indiceLegenda}>{t.comoLerTexto}</Text>
+        <View style={s.contato}>
+          <Text style={s.contatoTitulo}>{t.contatoTitulo}</Text>
+          <Text style={s.contatoTexto}>{t.contatoTexto}</Text>
 
-          <View style={[s.features, { marginTop: 26 }]}>
+          <View style={s.canais}>
             {[
-              { titulo: t.comoLerFicha, texto: t.comoLerFichaTexto },
-              { titulo: t.comoLerDetalhe, texto: t.comoLerDetalheTexto },
-              { titulo: t.comoLerNormas, texto: t.comoLerNormasTexto },
-            ].map((d, i) => (
-              <View key={i} style={[s.feature, { width: "33.33%", paddingRight: 18 }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.featureTitulo}>{d.titulo}</Text>
-                  <Text style={s.featureTexto}>{d.texto}</Text>
-                </View>
+              { label: t.telefone, valor: contato.telefone },
+              { label: "WhatsApp", valor: contato.whatsapp },
+              { label: t.email, valor: contato.email },
+              { label: t.site, valor: contato.site, destaque: true },
+            ].map((c) => (
+              <View key={c.label} style={s.canal}>
+                <Text style={s.canalLabel}>{c.label}</Text>
+                <Text style={[s.canalValor, c.destaque ? { color: RED, fontSize: 12 } : {}]}>
+                  {c.valor}
+                </Text>
               </View>
             ))}
           </View>
 
-          <View style={[s.stats, { marginTop: 18, borderTopWidth: 1, borderTopColor: MIST }]}>
-            {[
-              { valor: stats.equipamentos, label: t.statEquipamentos },
-              { valor: stats.paises, label: t.statPaises },
-              { valor: stats.anos, label: t.statAnos },
-            ].map((d, i) => (
-              <View key={i} style={[s.stat, i > 0 ? s.statDivisor : {}]}>
-                <Text style={s.statValor}>{d.valor}</Text>
-                <Text style={s.statLabel}>{d.label}</Text>
+          <Text style={[s.eyebrow, s.unidadesTitulo]}>{t.unidades}</Text>
+          <View style={s.unidades}>
+            <View style={[s.unidade, { width: larguraDaUnidade }]} wrap={false}>
+              <Text style={s.unidadeNome}>{t.matriz}</Text>
+              <Text style={s.unidadeEndereco}>{contato.endereco}</Text>
+              <Text style={s.unidadeTelefone}>{contato.telefone}</Text>
+            </View>
+            {unidades.map((u, i) => (
+              <View key={i} style={[s.unidade, { width: larguraDaUnidade }]} wrap={false}>
+                <Text style={s.unidadeNome}>{u.nome}</Text>
+                <Text style={s.unidadeTipo}>{TIPOS_DE_UNIDADE[u.tipo][locale]}</Text>
+                <Text style={s.unidadeEndereco}>
+                  {u.endereco}
+                  {"\n"}
+                  {u.cidade}/{u.uf}
+                  {u.cep ? ` — ${u.cep}` : ""}
+                </Text>
+                {u.telefone ? <Text style={s.unidadeTelefone}>{u.telefone}</Text> : null}
               </View>
             ))}
-          </View>
-
-          <View style={[s.declaracao, { marginHorizontal: 0, marginTop: 18 }]}>
-            <View style={s.declaracaoBarra} />
-            <Text style={s.declaracaoTexto}>{t.declaracao}</Text>
           </View>
         </View>
+        <View style={s.chamada}>
+          <Text style={s.chamadaTexto}>{t.cta}</Text>
+          <Text style={s.chamadaCanal}>
+            {contato.site}    WhatsApp {contato.whatsapp}
+          </Text>
+        </View>
+        <Rodape numero={paginaDosEnderecos} texto={t.unidades} site={contato.site} />
       </Page>
 
-      {lista.flatMap((p) => [
-        <PaginaFicha
-          key={`${p.slug}-ficha`}
-          p={p}
-          t={t}
-          locale={locale}
-          logoWhiteDataUri={logoWhiteDataUri}
-          contato={contato}
-        />,
-        <PaginaDetalhe
-          key={`${p.slug}-detalhe`}
-          p={p}
-          t={t}
-          locale={locale}
-          logoDataUri={logoDataUri}
-          contato={contato}
-          stats={stats}
-        />,
-      ])}
-
+      {/* contracapa */}
       <Page size="A4" orientation="landscape" style={[s.page, s.contracapa]}>
         <Cabecalho t={t} />
         <View style={s.contracapaCorpo}>
-          <Image
-            src={logoWhiteDataUri}
-            style={{ width: 128, height: 40, objectFit: "contain", marginBottom: 46 }}
-          />
-          <Text style={s.contracapaTitulo}>{t.contracapaTitulo}</Text>
-          <Text style={s.contracapaTexto}>{t.contracapaTexto}</Text>
-          <View style={s.contatoLinha}>
-            <View style={s.contatoColuna}>
-              <Text style={s.contatoLabel}>Telefone</Text>
-              <Text style={s.contatoValor}>{contato.telefone}</Text>
-              <Text style={s.contatoValor}>WhatsApp {contato.whatsapp}</Text>
-            </View>
-            <View style={s.contatoColuna}>
-              <Text style={s.contatoLabel}>E-mail</Text>
-              <Text style={s.contatoValor}>{contato.email}</Text>
-              <Text style={s.contatoValor}>{contato.endereco}</Text>
-            </View>
-          </View>
+          <Image src={logoWhiteDataUri} style={s.capaLogo} />
+          <Text style={s.contracapaTexto}>{t.declaracao}</Text>
           <Text style={s.contracapaSite}>{contato.site}</Text>
         </View>
-        <View style={s.contracapaRazao}>
+        {fotoDaContracapa ? <Image src={fotoDaContracapa} style={s.capaImagem} /> : null}
+        <View style={s.capaRodape}>
           <Text style={s.contracapaRazaoTexto}>
             {contato.razaoSocial} — CNPJ {contato.cnpj}
           </Text>

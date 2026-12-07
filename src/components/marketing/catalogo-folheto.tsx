@@ -94,7 +94,7 @@ async function renderizarPagina(
   if (!contexto) throw new Error("canvas indisponível");
 
   await pagina.render({ canvas, canvasContext: contexto, viewport }).promise;
-  // JPEG em vez de PNG: são 23 páginas com foto, e o PNG encheria a memória
+  // JPEG em vez de PNG: são quase 20 páginas com foto, e o PNG encheria a memória
   // do celular sem diferença visível.
   const imagem = canvas.toDataURL("image/jpeg", 0.92);
   // Libera o bitmap antes do GC — o Safari do iPhone é sovina com canvas.

@@ -1,4 +1,4 @@
-import type { ProductCategory } from "@prisma/client";
+import type { FilialTipo, ProductCategory } from "@prisma/client";
 
 /**
  * Textos e dicionarios do catalogo em PDF.
@@ -17,31 +17,25 @@ export interface TextosCatalogo {
   capaTitulo: string;
   capaSubtitulo: string;
   capaChamada: string;
-  comoLerTitulo: string;
-  comoLerTexto: string;
-  comoLerFicha: string;
-  comoLerFichaTexto: string;
-  comoLerDetalhe: string;
-  comoLerDetalheTexto: string;
-  comoLerNormas: string;
-  comoLerNormasTexto: string;
   indiceTitulo: string;
   indiceLegenda: string;
-  pagina: string;
+  sobreTitulo: string;
+  normasTexto: string;
   specsTitulo: string;
-  detalhesEyebrow: string;
-  porDentro: string;
-  aplicacoes: string;
-  cta: string;
+  diferenciais: string;
   declaracao: string;
   semFoto: string;
-  fichaTitulo: string;
-  duvidas: string;
   statEquipamentos: string;
   statPaises: string;
   statAnos: string;
-  contracapaTitulo: string;
-  contracapaTexto: string;
+  contatoTitulo: string;
+  contatoTexto: string;
+  telefone: string;
+  email: string;
+  site: string;
+  unidades: string;
+  matriz: string;
+  cta: string;
   statCapacidade: string;
   statComprimento: string;
   statCiclo: string;
@@ -56,37 +50,28 @@ export const TEXTOS: Record<LocaleCatalogo, TextosCatalogo> = {
     capaSubtitulo:
       "Tombadores hidráulicos e equipamentos para movimentação de granéis",
     capaChamada: "De 10 a 30 metros. De 40 a 100 toneladas.",
-    comoLerTitulo: "Como ler este catálogo",
-    comoLerTexto:
-      "Cada equipamento ocupa duas páginas: à esquerda a ficha técnica, à direita o detalhamento construtivo. Os números são de projeto, medidos em operação.",
-    comoLerFicha: "Página da esquerda",
-    comoLerFichaTexto:
-      "Capacidade, comprimento, largura, ângulo, motor e ciclo. É a folha de dados para dimensionar o equipamento contra a sua operação.",
-    comoLerDetalhe: "Página da direita",
-    comoLerDetalheTexto:
-      "Construção, automação, aplicações atendidas e as dúvidas mais frequentes da engenharia sobre aquele modelo.",
-    comoLerNormas: "Normas",
-    comoLerNormasTexto:
-      "Todos os equipamentos são projetados em conformidade com NR-12 e NR-10. A estrutura é em aço ASTM A572 Gr.50.",
     indiceTitulo: "Índice",
     indiceLegenda: "Linha completa de equipamentos",
-    pagina: "Pág.",
+    sobreTitulo: "A PILI",
+    normasTexto:
+      "Todos os equipamentos são projetados em conformidade com NR-12 e NR-10. A estrutura é em aço ASTM A572 Gr.50.",
     specsTitulo: "Especificações técnicas",
-    detalhesEyebrow: "Detalhes do equipamento",
-    porDentro: "por dentro",
-    aplicacoes: "Aplicações",
-    cta: "Solicitar orçamento",
+    diferenciais: "Diferenciais",
     declaracao:
       "Cada componente é dimensionado por engenharia própria e fabricado em Erechim/RS — da estrutura ao painel de comando.",
     semFoto: "Foto sob solicitação",
-    fichaTitulo: "Ficha completa",
-    duvidas: "Perguntas frequentes",
     statEquipamentos: "Equipamentos entregues",
     statPaises: "Países atendidos",
     statAnos: "Anos de fábrica",
-    contracapaTitulo: "Fale com a engenharia PILI",
-    contracapaTexto:
+    contatoTitulo: "Fale com a engenharia PILI",
+    contatoTexto:
       "Projeto, fabricação, montagem e assistência técnica próprios. Atendemos Brasil, Paraguai, Argentina e Uruguai.",
+    telefone: "Telefone",
+    email: "E-mail",
+    site: "Site",
+    unidades: "Unidades",
+    matriz: "Matriz",
+    cta: "Solicite um orçamento",
     statCapacidade: "Capacidade",
     statComprimento: "Comprimento",
     statCiclo: "Ciclo de descarga",
@@ -99,37 +84,28 @@ export const TEXTOS: Record<LocaleCatalogo, TextosCatalogo> = {
     capaSubtitulo:
       "Volcadores hidráulicos y equipos para el movimiento de graneles",
     capaChamada: "De 10 a 30 metros. De 40 a 100 toneladas.",
-    comoLerTitulo: "Cómo leer este catálogo",
-    comoLerTexto:
-      "Cada equipo ocupa dos páginas: a la izquierda la ficha técnica, a la derecha el detalle constructivo. Los números son de proyecto, medidos en operación.",
-    comoLerFicha: "Página izquierda",
-    comoLerFichaTexto:
-      "Capacidad, largo, ancho, ángulo, motor y ciclo. Es la hoja de datos para dimensionar el equipo frente a su operación.",
-    comoLerDetalhe: "Página derecha",
-    comoLerDetalheTexto:
-      "Construcción, automatización, aplicaciones atendidas y las dudas más frecuentes de la ingeniería sobre ese modelo.",
-    comoLerNormas: "Normas",
-    comoLerNormasTexto:
-      "Todos los equipos se diseñan conforme a NR-12 y NR-10. La estructura es en acero ASTM A572 Gr.50.",
     indiceTitulo: "Índice",
     indiceLegenda: "Línea completa de equipos",
-    pagina: "Pág.",
+    sobreTitulo: "PILI",
+    normasTexto:
+      "Todos los equipos se diseñan conforme a NR-12 y NR-10. La estructura es en acero ASTM A572 Gr.50.",
     specsTitulo: "Especificaciones técnicas",
-    detalhesEyebrow: "Detalles del equipo",
-    porDentro: "por dentro",
-    aplicacoes: "Aplicaciones",
-    cta: "Solicitar cotización",
+    diferenciais: "Diferenciales",
     declaracao:
       "Cada componente es dimensionado por ingeniería propia y fabricado en Erechim/RS — de la estructura al panel de mando.",
     semFoto: "Foto a pedido",
-    fichaTitulo: "Ficha completa",
-    duvidas: "Preguntas frecuentes",
     statEquipamentos: "Equipos entregados",
     statPaises: "Países atendidos",
     statAnos: "Años de fábrica",
-    contracapaTitulo: "Hable con la ingeniería PILI",
-    contracapaTexto:
+    contatoTitulo: "Hable con la ingeniería PILI",
+    contatoTexto:
       "Proyecto, fabricación, montaje y asistencia técnica propios. Atendemos Brasil, Paraguay, Argentina y Uruguay.",
+    telefone: "Teléfono",
+    email: "Correo electrónico",
+    site: "Sitio web",
+    unidades: "Unidades",
+    matriz: "Casa matriz",
+    cta: "Solicite una cotización",
     statCapacidade: "Capacidad",
     statComprimento: "Longitud",
     statCiclo: "Ciclo de descarga",
@@ -152,6 +128,13 @@ export const CATEGORIAS: Record<
     es: "Unidades de trasbordo",
   },
   ESPECIAL: { "pt-BR": "Equipamentos especiais", es: "Equipos especiales" },
+};
+
+/** Tipo de cada unidade, como o rodapé do site mostra. */
+export const TIPOS_DE_UNIDADE: Record<FilialTipo, Record<LocaleCatalogo, string>> = {
+  FILIAL: { "pt-BR": "Filial", es: "Sucursal" },
+  ESCRITORIO: { "pt-BR": "Escritório comercial", es: "Oficina comercial" },
+  ASSISTENCIA: { "pt-BR": "Assistência técnica", es: "Asistencia técnica" },
 };
 
 /** Chaves de spec como estao gravadas no banco (sem acento) -> texto exibido. */
