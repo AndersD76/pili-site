@@ -35,6 +35,9 @@ export interface MarcoData {
   ano: string | null;
   titulo: string;
   texto: string;
+  /** Primeira foto do marco, ou `null` quando o marco é só texto. */
+  foto: string | null;
+  alt: string | null;
 }
 
 /**
@@ -50,7 +53,15 @@ export const getMarcosHistoria = cache(async (): Promise<MarcoData[]> => {
     const linhas = await db.marcoHistoria.findMany({
       where: { ativo: true },
       orderBy: [{ ordem: "asc" }, { createdAt: "asc" }],
-      include: { translations: true },
+      include: {
+        translations: true,
+        // Só o id: o binário da foto vem por /api/media/[id].
+        media: {
+          orderBy: { order: "asc" },
+          take: 1,
+          select: { id: true, alt: true },
+        },
+      },
     });
 
     const marcos: MarcoData[] = [];
@@ -60,11 +71,14 @@ export const getMarcosHistoria = cache(async (): Promise<MarcoData[]> => {
         linha.translations.find((t) => t.locale === LOCALE_PADRAO);
       if (!traducao) continue;
 
+      const foto = linha.media[0];
       marcos.push({
         id: linha.id,
         ano: linha.ano,
         titulo: traducao.titulo,
         texto: traducao.texto,
+        foto: foto ? mediaUrl(foto.id) : null,
+        alt: foto?.alt ?? null,
       });
     }
     return marcos;
@@ -78,7 +92,10 @@ export const getMarcosHistoria = cache(async (): Promise<MarcoData[]> => {
 export async function getMarcosHistoriaAdmin() {
   return db.marcoHistoria.findMany({
     orderBy: [{ ordem: "asc" }, { createdAt: "asc" }],
-    include: { translations: true },
+    include: {
+      translations: true,
+      media: { orderBy: { order: "asc" }, take: 1, select: { id: true } },
+    },
   });
 }
 

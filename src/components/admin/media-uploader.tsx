@@ -40,6 +40,7 @@ interface MediaUploaderProps {
   heroSlideId?: string;
   setorSlug?: string;
   blocoChave?: string;
+  marcoId?: string;
   label?: string;
   help?: string;
 }
@@ -59,6 +60,7 @@ export function MediaUploader({
   heroSlideId,
   setorSlug,
   blocoChave,
+  marcoId,
   label = "Fotos",
   help,
 }: MediaUploaderProps) {
@@ -96,6 +98,7 @@ export function MediaUploader({
             heroSlideId,
             setorSlug,
             blocoChave,
+            marcoId,
           });
           if (result.success && result.media) {
             novos.push(result.media);

@@ -11,6 +11,9 @@ import { ArrowRight } from "lucide-react";
 import { AnimateOnScroll } from "@/components/shared/animate-on-scroll";
 import { StatsBand } from "@/components/marketing/stats-band";
 import { ValoresEmpresa } from "@/components/marketing/valores-empresa";
+import { LinhaDoTempo, type MarcoLinha } from "@/components/marketing/linha-do-tempo";
+import { CulturaEmpresa } from "@/components/marketing/cultura-empresa";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
   params,
@@ -65,9 +68,9 @@ export default async function EmpresaPage({
   // Marcos cadastrados no painel substituem a trajetória padrão por inteiro.
   // Misturar as duas fontes produziria uma linha do tempo com anos repetidos.
   const marcos = await getMarcosHistoria();
-  const linhaDoTempo =
+  const linhaDoTempo: MarcoLinha[] =
     marcos.length > 0
-      ? marcos.map((m) => ({ ano: m.ano, titulo: m.titulo, texto: m.texto }))
+      ? marcos
       : TIMELINE.map((e) => ({
           ano: e.year as string | null,
           titulo: t(`empresa.timeline.${e.key}.title`),
@@ -78,7 +81,15 @@ export default async function EmpresaPage({
                   countries: settings.statsPaises,
                 })
               : t(`empresa.timeline.${e.key}.text`),
+          foto: null,
+          alt: null,
         }));
+
+  // O hero mostra o começo e o agora: a primeira e a última foto da
+  // trajetória. Com menos de duas fotos, fica a imagem de fundo de sempre.
+  const comFoto = linhaDoTempo.filter((m) => m.foto);
+  const antes = comFoto.length >= 2 ? comFoto[0] : undefined;
+  const agora = comFoto.length >= 2 ? comFoto[comFoto.length - 1] : undefined;
 
   return (
     <main className="pt-[var(--header-height)]">
@@ -96,26 +107,34 @@ export default async function EmpresaPage({
         }}
       />
       {/* Hero */}
-      <section className="relative bg-pili-black py-32 px-6 lg:px-8">
-        <Image
-          src="/images/tombador-pili.jpg"
-          alt={t("empresa.imageAlt")}
-          fill
-          priority
-          className="object-cover opacity-30"
-        />
+      <section className="relative overflow-hidden bg-pili-black px-6 py-24 lg:px-8 lg:py-32">
+        {!agora && (
+          <Image
+            src="/images/tombador-pili.jpg"
+            alt={t("empresa.imageAlt")}
+            fill
+            priority
+            className="object-cover opacity-30"
+          />
+        )}
         <div className="absolute left-0 top-0 h-full w-1.5 bg-pili-safety" />
         <div className="absolute inset-0 grid-pattern opacity-20" />
-        <div className="relative mx-auto max-w-6xl">
+        <div
+          className={cn(
+            "relative mx-auto grid max-w-6xl items-center gap-16",
+            agora && "lg:grid-cols-2",
+          )}
+        >
           <AnimateOnScroll>
             <span className="font-mono text-xs uppercase tracking-widest text-pili-safety">
+              {t("empresa.title")} &middot;{" "}
               {t("empresa.since", { year: settings.fundacao })}
             </span>
-            <h1 className="mt-3 font-display text-[length:var(--text-display-2)] font-black uppercase text-pili-white">
-              {t("empresa.title")}
+            <h1 className="mt-3 font-display text-[length:var(--text-display-1)] font-black uppercase leading-[0.95] text-pili-white">
+              {t("empresa.slogan")}
             </h1>
-            <div className="mt-4 flex items-center gap-4">
-              <div className="h-px w-12 bg-pili-safety" />
+            <div className="mt-6 flex items-start gap-4">
+              <div className="mt-3 h-px w-12 shrink-0 bg-pili-safety" />
               <p className="max-w-2xl text-pili-cement">
                 {t("empresa.intro", {
                   year: settings.fundacao,
@@ -126,6 +145,38 @@ export default async function EmpresaPage({
               </p>
             </div>
           </AnimateOnScroll>
+
+          {antes && agora && (
+            <AnimateOnScroll delay={0.15} className="relative pb-10 sm:pl-10">
+              <div className="relative aspect-[4/3] overflow-hidden border border-pili-steel">
+                <Image
+                  src={agora.foto!}
+                  alt={agora.alt ?? agora.titulo}
+                  fill
+                  priority
+                  sizes="(min-width: 1152px) 540px, (min-width: 1024px) 45vw, 100vw"
+                  className="object-cover"
+                />
+                <span className="absolute right-0 top-0 bg-pili-safety px-3 py-1.5 font-mono text-xs font-bold text-pili-white">
+                  {agora.ano ?? t("empresa.today")}
+                </span>
+              </div>
+              <div className="absolute bottom-0 left-0 w-1/2 max-w-64 border-4 border-pili-black shadow-2xl">
+                <div className="relative aspect-[4/3]">
+                  <Image
+                    src={antes.foto!}
+                    alt={antes.alt ?? antes.titulo}
+                    fill
+                    sizes="256px"
+                    className="object-cover"
+                  />
+                </div>
+                <span className="absolute left-0 top-0 bg-pili-black px-2 py-1 font-mono text-xs font-bold text-pili-safety">
+                  {antes.ano ?? t("empresa.today")}
+                </span>
+              </div>
+            </AnimateOnScroll>
+          )}
         </div>
       </section>
 
@@ -145,35 +196,17 @@ export default async function EmpresaPage({
               {t("empresa.trajectory")}
             </span>
             <h2 className="mt-2 font-display text-[length:var(--text-h1)] font-black uppercase text-pili-black accent-line">
-              {t("empresa.history")}
+              {t("empresa.historyTitle", { year: settings.fundacao })}
             </h2>
+            <p className="mt-6 max-w-2xl leading-relaxed text-pili-concrete">
+              {t("empresa.historyIntro")}
+            </p>
           </AnimateOnScroll>
-          <div className="mt-16 space-y-0">
-            {linhaDoTempo.map((marco, i) => (
-              <AnimateOnScroll key={i} delay={i * 0.1}>
-                <div className="relative flex gap-8 pb-12 last:pb-0">
-                  <div className="flex flex-col items-center">
-                    <div className="flex h-14 w-14 items-center justify-center border-2 border-pili-black bg-pili-white">
-                      <span className="font-mono text-xs font-bold text-pili-black">
-                        {marco.ano ?? t("empresa.today")}
-                      </span>
-                    </div>
-                    {i < linhaDoTempo.length - 1 && (
-                      <div className="w-px flex-1 bg-pili-mist" />
-                    )}
-                  </div>
-                  <div className="pb-4 pt-3">
-                    <h3 className="font-display text-lg font-bold uppercase text-pili-black">
-                      {marco.titulo}
-                    </h3>
-                    <p className="mt-2 max-w-lg leading-relaxed text-pili-concrete">
-                      {marco.texto}
-                    </p>
-                  </div>
-                </div>
-              </AnimateOnScroll>
-            ))}
-          </div>
+          <LinhaDoTempo
+            marcos={linhaDoTempo}
+            hoje={t("empresa.today")}
+            rotuloAnos={t("empresa.yearsNav")}
+          />
         </div>
       </section>
 
@@ -192,8 +225,10 @@ export default async function EmpresaPage({
         </div>
       </section>
 
+      <CulturaEmpresa />
+
       {/* Infraestrutura */}
-      <section className="py-24 px-6 lg:px-8">
+      <section className="bg-pili-paper py-24 px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <AnimateOnScroll>
             <span className="font-mono text-xs uppercase tracking-widest text-pili-safety">
@@ -206,7 +241,7 @@ export default async function EmpresaPage({
           <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {AREAS.map((area, i) => (
               <AnimateOnScroll key={area} delay={i * 0.1}>
-                <div className="border border-pili-mist p-8 transition-all hover:border-pili-black">
+                <div className="border border-pili-mist bg-pili-white p-8 transition-all hover:border-pili-black">
                   <h3 className="font-display text-lg font-bold uppercase text-pili-black">
                     {area === "engenharia"
                       ? t("empresa.engineering")

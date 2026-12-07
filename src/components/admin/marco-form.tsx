@@ -54,8 +54,15 @@ export function MarcoForm({
       try {
         const r = id ? await atualizarMarco(id, values) : await criarMarco(values);
         if (r.success) {
-          toast.success(id ? "Marco salvo." : "Marco criado.");
-          router.push("/admin/historia");
+          if (id) {
+            toast.success("Marco salvo.");
+            router.push("/admin/historia");
+          } else {
+            // A foto só pode ser enviada para um marco que já existe: depois
+            // de criar, abre a edição, onde fica o envio da foto.
+            toast.success("Marco criado. Agora envie a foto.");
+            router.push(r.id ? `/admin/historia/${r.id}` : "/admin/historia");
+          }
           router.refresh();
         } else {
           toast.error(r.error ?? "Erro ao salvar.");

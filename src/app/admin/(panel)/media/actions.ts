@@ -25,6 +25,7 @@ interface UploadTarget {
   heroSlideId?: string;
   setorSlug?: string;
   blocoChave?: string;
+  marcoId?: string;
 }
 
 /**
@@ -87,6 +88,7 @@ export async function uploadMedia(
         heroSlideId: target.heroSlideId ?? null,
         setorSlug: target.setorSlug ?? null,
         blocoChave: target.blocoChave ?? null,
+        marcoId: target.marcoId ?? null,
       },
       orderBy: { order: "desc" },
       select: { order: true },
@@ -107,6 +109,7 @@ export async function uploadMedia(
         heroSlideId: target.heroSlideId ?? null,
         setorSlug: target.setorSlug ?? null,
         blocoChave: target.blocoChave ?? null,
+        marcoId: target.marcoId ?? null,
       },
       select: { id: true, filename: true, alt: true, order: true },
     });
@@ -139,6 +142,7 @@ function invalidarPaginas(alvo: {
   heroSlideId?: string | null;
   setorSlug?: string | null;
   blocoChave?: string | null;
+  marcoId?: string | null;
 }) {
   revalidatePath("/admin/media");
 
@@ -171,6 +175,12 @@ function invalidarPaginas(alvo: {
   if (alvo.blocoChave) {
     revalidatePath(`/admin/blocos/${alvo.blocoChave}`);
   }
+  // A foto do marco aparece na linha do tempo de /empresa.
+  if (alvo.marcoId) {
+    revalidatePath(`/admin/historia/${alvo.marcoId}`);
+    revalidatePath("/admin/historia");
+    revalidatePath("/[locale]/(marketing)/empresa", "page");
+  }
   revalidatePath("/[locale]/(marketing)", "page");
 }
 
@@ -192,6 +202,7 @@ export async function updateMediaAlt(
         heroSlideId: true,
         setorSlug: true,
         blocoChave: true,
+        marcoId: true,
       },
     });
     invalidarPaginas(media);
@@ -219,6 +230,7 @@ export async function deleteMedia(
         heroSlideId: true,
         setorSlug: true,
         blocoChave: true,
+        marcoId: true,
       },
     });
 
@@ -295,6 +307,7 @@ export async function reorderMedia(
         heroSlideId: true,
         setorSlug: true,
         blocoChave: true,
+        marcoId: true,
       },
     });
     if (dono) invalidarPaginas(dono);
