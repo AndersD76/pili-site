@@ -570,7 +570,42 @@
     "today": "Hoje",
     "globalText": "Mais de {equipment} equipamentos em {countries} países. Ecossistema completo de hardware + software para a cadeia do agronegócio.",
     "metaDesc": "{name}: fabricante de tombadores hidráulicos desde {founded}. {years}+ anos de experiência, {equipment} equipamentos instalados em {countries} países.",
-    "engineering": "Engenharia e projetos"
+    "engineering": "Engenharia e projetos",
+    "slogan": "Melhor a cada entrega.",
+    "historyTitle": "De {year} até hoje",
+    "historyIntro": "De uma oficina de hidráulicos em Erechim/RS a fabricante de tombadores e equipamentos para granéis.",
+    "yearsNav": "Anos da trajetória",
+    "cultura": {
+      "eyebrow": "Pessoas",
+      "title": "Cultura de melhoria contínua",
+      "quote": "Estamos comprometidos em aprimorar nossos produtos e serviços continuamente, garantindo que cada entrega seja melhor que a anterior.",
+      "guided": "Guiado pela qualidade.",
+      "programTitle": "Programa Melhor a cada entrega",
+      "programText": "Quem está na fábrica sugere e implanta melhorias no próprio processo. As melhorias implantadas são apresentadas todo mês, e quem as propôs é reconhecido pela direção.",
+      "areasLabel": "Frentes de melhoria",
+      "areas": {
+        "ergonomia": "Ergonomia",
+        "sustentabilidade": "Sustentabilidade",
+        "tecnologia": "Tecnologia",
+        "comunicacao": "Comunicação interna",
+        "seguranca": "Segurança"
+      },
+      "programsLabel": "Mais PILI",
+      "programs": {
+        "organiza": {
+          "title": "Organiza+",
+          "text": "Organização, limpeza e padronização do espaço de trabalho na fábrica."
+        },
+        "saber": {
+          "title": "Saber+",
+          "text": "Capacitação de gestores e colaboradores em procedimentos, fluxogramas e registros de cada processo."
+        },
+        "integra": {
+          "title": "Integra+",
+          "text": "Integração de quem chega: cada novo colaborador conhece o ambiente PILI e se prepara para as tarefas do dia a dia."
+        }
+      }
+    }
   },
   "certificacoes": {
     "title": "Certificações e garantia",

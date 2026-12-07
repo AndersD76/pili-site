@@ -1,7 +1,9 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Plus } from "lucide-react";
 import { requireRole } from "@/lib/auth-guard";
 import { getMarcosHistoriaAdmin } from "@/lib/conteudo-editavel";
+import { mediaUrl } from "@/lib/media";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DeleteEntityButton } from "@/components/admin/delete-entity-button";
@@ -46,6 +48,7 @@ export default async function HistoriaPage() {
           {marcos.map((marco) => {
             const pt = marco.translations.find((t) => t.locale === "pt_BR");
             const temEs = marco.translations.some((t) => t.locale === "es");
+            const foto = marco.media[0];
 
             return (
               // O botão fica fora do Link: <button> dentro de <a> é elemento
@@ -55,8 +58,23 @@ export default async function HistoriaPage() {
                   href={`/admin/historia/${marco.id}`}
                   className="flex flex-1 gap-4 rounded-lg border border-pili-mist bg-pili-white p-4 transition-colors hover:border-pili-cement"
                 >
-                  <span className="flex h-12 w-16 shrink-0 items-center justify-center border-2 border-pili-black font-mono text-xs font-bold">
-                    {marco.ano ?? "Hoje"}
+                  <span className="relative flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden border-2 border-pili-black bg-pili-paper font-mono text-xs font-bold">
+                    {foto ? (
+                      <>
+                        <Image
+                          src={mediaUrl(foto.id)}
+                          alt=""
+                          fill
+                          sizes="64px"
+                          className="object-cover"
+                        />
+                        <span className="absolute inset-x-0 bottom-0 bg-pili-black/80 text-center text-[10px] leading-4 text-pili-white">
+                          {marco.ano ?? "Hoje"}
+                        </span>
+                      </>
+                    ) : (
+                      (marco.ano ?? "Hoje")
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -71,6 +89,7 @@ export default async function HistoriaPage() {
                       {!temEs && (
                         <Badge variant="secondary">Sem espanhol</Badge>
                       )}
+                      {!foto && <Badge variant="secondary">Sem foto</Badge>}
                     </div>
                     <p className="mt-1 line-clamp-2 text-sm text-pili-concrete">
                       {pt?.texto}

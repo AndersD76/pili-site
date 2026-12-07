@@ -227,6 +227,7 @@ model Media {
   heroSlideId String?
   setorSlug   String?
   blocoChave  String?
+  marcoId     String?
   /// Conteudo binario do arquivo.
   data      Bytes
   filename  String
@@ -244,6 +245,7 @@ model Media {
   heroSlide HeroSlide? @relation(fields: [heroSlideId], references: [id], onDelete: Cascade)
   setor     Setor?     @relation(fields: [setorSlug], references: [slug], onDelete: Cascade)
   bloco     BlocoConteudo? @relation(fields: [blocoChave], references: [chave], onDelete: Cascade)
+  marco     MarcoHistoria? @relation(fields: [marcoId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([productId])
@@ -252,6 +254,7 @@ model Media {
   @@index([heroSlideId])
   @@index([setorSlug])
   @@index([blocoChave])
+  @@index([marcoId])
 }
 
 // ============ CASES / OBRAS ============
@@ -750,6 +753,8 @@ model MarcoHistoria {
   ano          String?
   ordem        Int                        @default(0)
   ativo        Boolean                    @default(true)
+  /// Foto do marco: a primeira da lista aparece na linha do tempo.
+  media        Media[]
   translations MarcoHistoriaTranslation[]
   createdAt    DateTime                   @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime                   @updatedAt @db.Timestamptz(3)

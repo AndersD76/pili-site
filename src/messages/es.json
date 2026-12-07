@@ -570,7 +570,42 @@
     "today": "Hoy",
     "globalText": "Más de {equipment} equipos en {countries} países. Ecosistema completo de hardware + software para la cadena del agronegocio.",
     "metaDesc": "{name}: fabricante de volcadores hidráulicos desde {founded}. {years}+ años de experiencia, {equipment} equipos instalados en {countries} países.",
-    "engineering": "Ingeniería y proyectos"
+    "engineering": "Ingeniería y proyectos",
+    "slogan": "Mejor en cada entrega.",
+    "historyTitle": "De {year} hasta hoy",
+    "historyIntro": "De un taller de hidráulicos en Erechim/RS a fabricante de volcadores y equipos para graneles.",
+    "yearsNav": "Años de la trayectoria",
+    "cultura": {
+      "eyebrow": "Personas",
+      "title": "Cultura de mejora continua",
+      "quote": "Estamos comprometidos con mejorar nuestros productos y servicios de forma continua, para que cada entrega sea mejor que la anterior.",
+      "guided": "Guiados por la calidad.",
+      "programTitle": "Programa Mejor en cada entrega",
+      "programText": "Quien está en la fábrica sugiere e implementa mejoras en su propio proceso. Las mejoras implementadas se presentan cada mes, y quien las propuso recibe el reconocimiento de la dirección.",
+      "areasLabel": "Frentes de mejora",
+      "areas": {
+        "ergonomia": "Ergonomía",
+        "sustentabilidade": "Sostenibilidad",
+        "tecnologia": "Tecnología",
+        "comunicacao": "Comunicación interna",
+        "seguranca": "Seguridad"
+      },
+      "programsLabel": "Más PILI",
+      "programs": {
+        "organiza": {
+          "title": "Organiza+",
+          "text": "Organización, limpieza y estandarización del espacio de trabajo en la fábrica."
+        },
+        "saber": {
+          "title": "Saber+",
+          "text": "Capacitación de gestores y colaboradores en procedimientos, diagramas de flujo y registros de cada proceso."
+        },
+        "integra": {
+          "title": "Integra+",
+          "text": "Integración de quien llega: cada nuevo colaborador conoce el ambiente PILI y se prepara para las tareas del día a día."
+        }
+      }
+    }
   },
   "certificacoes": {
     "title": "Certificaciones y garantía",
