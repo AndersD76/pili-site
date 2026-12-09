@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  ChartLine,
   Users,
   Package,
   Building2,
@@ -33,6 +34,7 @@ import {
 
 const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Analytics", href: "/admin/analytics", icon: ChartLine },
   { label: "Leads", href: "/admin/leads", icon: Users },
   { label: "Manutenção", href: "/admin/manutencao", icon: Wrench },
   { label: "Portal Pili", href: "/admin/portal-pili", icon: RefreshCw },

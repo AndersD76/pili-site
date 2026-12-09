@@ -56,6 +56,13 @@ const schema = z.object({
   NEXT_PUBLIC_GA_ID: z.string().optional(),
   NEXT_PUBLIC_GTM_ID: z.string().optional(),
   NEXT_PUBLIC_META_PIXEL_ID: z.string().optional(),
+  /**
+   * Leitura do GA4 para a página de analytics do painel (`lib/ga4.ts`): o
+   * número da propriedade e o JSON da chave de uma conta de serviço com acesso
+   * de leitor. Sem elas, a página mostra como configurar.
+   */
+  GA4_PROPERTY_ID: z.string().optional(),
+  GA4_SERVICE_ACCOUNT_JSON: z.string().optional(),
 
   // Ecossistema.
   PILI_STORE_URL: z.string().url().optional(),
