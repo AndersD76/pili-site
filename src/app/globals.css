@@ -355,3 +355,258 @@ html[data-consent] .aviso-cookies {
 html[data-consent] .reserva-cookies {
   --fab-bottom: 1.5rem;
 }
+
+/*
+ * Abertura de Natal (components/marketing/abertura-natal.tsx).
+ *
+ * O script no começo do <body> marca `data-natal="mostrar"` no <html> para
+ * quem ainda não viu a abertura nesta temporada; sem a marca ela nem aparece.
+ * Ao fechar, a marca vira "saindo" (esmaece) e depois é removida.
+ */
+.abertura-natal {
+  display: none;
+}
+
+html[data-natal] .abertura-natal {
+  display: flex;
+}
+
+html[data-natal="mostrar"] {
+  overflow: hidden;
+}
+
+/*
+ * Se o JavaScript atrasar (celular lento), a abertura some sozinha no fim da
+ * barra mesmo assim: esmaece e deixa de receber cliques. O fechamento pelo
+ * JavaScript, quando chega, só arruma o resto (marca, foco e rolagem).
+ * O tempo acompanha DURACAO_ABERTURA_NATAL_MS (src/lib/natal.ts).
+ */
+html[data-natal="mostrar"] .abertura-natal {
+  animation: natal-some 0.6s ease 7.5s forwards;
+}
+
+html[data-natal="saindo"] .abertura-natal {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+/* Grade de prancheta, mais forte no centro e sumindo nas bordas. */
+.natal-grade {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--pili-white) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--pili-white) 5%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  animation: natal-surge 1.2s ease-out both;
+}
+
+/* Luz quente que acende junto com a árvore. */
+.natal-brilho {
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--pili-equipment) 9%, transparent),
+    transparent 55%
+  );
+  animation: natal-surge 1.6s ease-out 1.9s both;
+}
+
+@media (min-width: 1024px) {
+  .natal-brilho {
+    background: radial-gradient(
+      circle at 33% 50%,
+      color-mix(in srgb, var(--pili-equipment) 9%, transparent),
+      transparent 45%
+    );
+  }
+}
+
+.natal-surge {
+  animation: natal-surge 0.5s ease-out var(--d, 0s) both;
+}
+
+.natal-traco {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: natal-traco 0.55s cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) forwards;
+}
+
+.natal-luz {
+  animation:
+    natal-acende 0.35s ease-out var(--d, 0s) both,
+    natal-pisca var(--p, 2s) ease-in-out calc(var(--d, 0s) + 0.35s) infinite;
+}
+
+.natal-estrela {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 4px var(--pili-safety)) drop-shadow(0 0 14px var(--pili-safety));
+  animation:
+    natal-estrela 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 2.35s both,
+    natal-pulsa 2.4s ease-in-out 3.2s infinite;
+}
+
+.natal-anel {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: natal-anel 1.1s ease-out 2.5s forwards;
+}
+
+.natal-sobe {
+  animation: natal-sobe 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+}
+
+.natal-neve {
+  animation: natal-surge 1.5s ease-out 0.3s both;
+}
+
+.natal-floco {
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.natal-neve-a {
+  animation-name: natal-cai-a;
+}
+
+.natal-neve-b {
+  animation-name: natal-cai-b;
+}
+
+.natal-progresso {
+  transform: scaleX(0);
+  animation: natal-progresso 7.5s linear forwards;
+}
+
+@keyframes natal-surge {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes natal-traco {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes natal-acende {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes natal-pisca {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes natal-estrela {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-72deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes natal-pulsa {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes natal-anel {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+@keyframes natal-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes natal-cai-a {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(24px, 105vh, 0);
+  }
+}
+
+@keyframes natal-cai-b {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-20px, 105vh, 0);
+  }
+}
+
+@keyframes natal-progresso {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes natal-some {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Sem movimento: a cena já aparece montada, sem neve e sem barra. */
+@media (prefers-reduced-motion: reduce) {
+  .natal-grade,
+  .natal-brilho,
+  .natal-surge,
+  .natal-traco,
+  .natal-luz,
+  .natal-estrela,
+  .natal-sobe {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .natal-anel,
+  .natal-neve,
+  .natal-progresso {
+    display: none;
+  }
+
+  html[data-natal="saindo"] .abertura-natal {
+    transition: none;
+  }
+}

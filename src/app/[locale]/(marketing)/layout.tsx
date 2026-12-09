@@ -4,6 +4,7 @@ import { Footer } from "@/components/shared/footer";
 import { FloatingWidgets } from "@/components/shared/floating-widgets";
 import { CookieBanner } from "@/components/shared/cookie-banner";
 import { Analytics } from "@/components/shared/analytics";
+import { AberturaNatal } from "@/components/marketing/abertura-natal";
 import { generateOrganizationJsonLd, jsonLdScript } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getTranslations } from "next-intl/server";
@@ -25,6 +26,7 @@ export default async function MarketingLayout({
 
   return (
     <>
+      <AberturaNatal />
       {/* Identidade da marca para o Knowledge Panel — emitida uma vez por página. */}
       <script
         type="application/ld+json"
