@@ -70,8 +70,8 @@ function NavLink({
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
         isActive
-          ? "bg-pili-steel text-pili-white"
-          : "text-pili-concrete hover:text-pili-white hover:bg-pili-steel/50"
+          ? "bg-pili-iron text-pili-white"
+          : "text-pili-cement hover:text-pili-white hover:bg-pili-steel"
       )}
     >
       <Icon className="size-5 shrink-0" />
@@ -103,12 +103,12 @@ function SidebarNav() {
 
 export function Sidebar() {
   return (
-    <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-pili-steel-gray">
+    <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-pili-graphite">
       <div className="flex h-16 items-center gap-2 px-6">
         <span className="font-display text-xl font-bold tracking-tight text-pili-safety">
           PILI
         </span>
-        <span className="text-sm font-medium text-pili-concrete">Admin</span>
+        <span className="text-sm font-medium text-pili-cement">Admin</span>
       </div>
       <div className="flex-1 overflow-y-auto py-4">
         <SidebarNav />
@@ -133,13 +133,13 @@ export function MobileSidebar() {
           <span className="sr-only">Abrir menu</span>
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-60 bg-pili-steel-gray p-0 border-none">
+      <SheetContent side="left" className="w-60 bg-pili-graphite p-0 border-none">
         <SheetHeader className="px-6 pt-4 pb-2">
           <SheetTitle className="flex items-center gap-2">
             <span className="font-display text-xl font-bold tracking-tight text-pili-safety">
               PILI
             </span>
-            <span className="text-sm font-medium text-pili-concrete">Admin</span>
+            <span className="text-sm font-medium text-pili-cement">Admin</span>
           </SheetTitle>
         </SheetHeader>
         <nav className="flex flex-col gap-1 px-3 py-4">
