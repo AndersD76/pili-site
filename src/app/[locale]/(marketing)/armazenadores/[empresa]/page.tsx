@@ -29,7 +29,10 @@ import {
 import { getSiteSettings } from "@/lib/site-settings";
 
 export const revalidate = 86400;
-export const dynamicParams = false;
+// Sem `dynamicParams = false`: com ele, a revalidacao por tempo lanca
+// NoFallbackError no Next 16 e grava 404 no lugar da pagina gerada no build
+// (ver src/app/rotas-revalidadas.test.ts). Endereco invalido continua em 404
+// pelo notFound() da pagina.
 
 type Params = { locale: string; empresa: string };
 
