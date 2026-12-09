@@ -61,7 +61,10 @@ import { getSiteSettings } from "@/lib/site-settings";
 // Estático no build; revalidado uma vez por dia só para o cabeçalho e o rodapé
 // acompanharem o painel. O dado muda quando o retrato da base muda (deploy).
 export const revalidate = 86400;
-export const dynamicParams = false;
+// Sem `dynamicParams = false`: com ele, a revalidacao por tempo lanca
+// NoFallbackError no Next 16 e grava 404 no lugar da pagina gerada no build
+// (ver src/app/rotas-revalidadas.test.ts). Endereco invalido continua em 404
+// pelo notFound() da pagina.
 
 type Params = { locale: string; uf: string; municipio: string };
 
