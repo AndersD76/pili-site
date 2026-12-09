@@ -58,3 +58,5 @@ scripts/backup-portal-cliente-*.json
 # Saidas locais do SEO programatico: relatorio do gate (regenerado por
 # `pnpm seo:atualizar`) e registro das URLs ja enviadas ao IndexNow.
 /data/seo/
+# Backup do cadastro antes de scripts/produtos-pelo-catalogo-pdf.mjs.
+scripts/backup-produtos-*.json
