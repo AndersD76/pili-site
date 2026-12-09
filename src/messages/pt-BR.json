@@ -171,6 +171,13 @@
     "reject": "Recusar",
     "accept": "Aceitar"
   },
+  "natal": {
+    "titulo": "Feliz Natal",
+    "mensagem": "Obrigado por construir {ano} com a gente. Que {proximo} venha com safra cheia, obra no prazo e muita saúde.",
+    "assinatura": "Equipe PILI",
+    "entrar": "Entrar no site",
+    "pular": "Pular"
+  },
   "notFound": {
     "title": "Página não encontrada",
     "text": "A página que você procura não existe ou foi movida.",
