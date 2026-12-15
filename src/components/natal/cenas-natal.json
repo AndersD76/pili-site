@@ -1,0 +1,102 @@
+{
+  "corporativo": {
+    "voz": "pt-BR-ThalitaMultilingualNeural",
+    "ritmo": "+6%",
+    "tom": "+2Hz",
+    "musica": "/cartao-natal/musica-corporativo.mp3",
+    "cenas": [
+      {
+        "foto": "/cartao-natal/fotos/galpao.jpg",
+        "titulo": "Feliz Natal",
+        "texto": "da PILI, de Erechim para você",
+        "fala": "Feliz Natal! Aqui é a PILI, de Erechim, no Rio Grande do Sul. E neste Natal, com as luzes acesas e a família reunida, nós temos muito a comemorar com você!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/descarga.jpg",
+        "titulo": "2026 foi gigante",
+        "texto": "safra cheia e muito grão na moega",
+        "fala": "2026 foi um ano gigante! Safra cheia, caminhão na fila e muito grão chegando na moega. Um verdadeiro presente do agro!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/tombador-ceu.jpg",
+        "titulo": "Tombadores PILI",
+        "texto": "do toco ao bitrem, com segurança e agilidade",
+        "fala": "E os tombadores PILI fizeram a sua parte, levantando do caminhão toco ao bitrem, com segurança e agilidade, todos os dias."
+      },
+      {
+        "foto": "/cartao-natal/fotos/coletor.jpg",
+        "titulo": "Coletores PILI",
+        "texto": "a amostra certa em cada carga",
+        "fala": "Nossos coletores giraram de um lado para o outro, garantindo a amostra certa em cada carga."
+      },
+      {
+        "foto": "/cartao-natal/fotos/tombador-galpao.jpg",
+        "titulo": "Feito em Erechim",
+        "texto": "desde 1979, com muito orgulho",
+        "fala": "Tudo isso nasce aqui, em Erechim, onde desde 1979 a nossa equipe projeta e constrói cada equipamento com o mesmo carinho de quem prepara um presente de Natal."
+      },
+      {
+        "foto": "/cartao-natal/fotos/tombador-26m.jpg",
+        "titulo": "Rumo a 2027",
+        "texto": "mais longe, mais rápido e mais perto de você",
+        "fala": "E o novo ano chega cheio de desafios, e nós estamos prontos! Em 2027, queremos levar a PILI ainda mais longe, pelo Brasil e pela América Latina, com uma fábrica cada vez mais conectada, entregando mais rápido, com a qualidade de sempre, e cada vez mais perto de você."
+      },
+      {
+        "foto": "/cartao-natal/fotos/tombador-30.jpg",
+        "titulo": "Boas Festas",
+        "texto": "e um 2027 de grandes safras",
+        "fala": "Obrigado pela confiança e pela parceria! Que o Natal traga paz, saúde e alegria para você, sua família e sua equipe. Feliz Natal e um 2027 de grandes safras e grandes conquistas! Boas festas, da família PILI!"
+      }
+    ]
+  },
+  "animado": {
+    "voz": "pt-BR-ThalitaMultilingualNeural",
+    "ritmo": "+10%",
+    "tom": "+4Hz",
+    "musica": "/cartao-natal/musica-animado.mp3",
+    "cenas": [
+      {
+        "foto": "/cartao-natal/fotos/tombador-30.jpg",
+        "titulo": "Chegou o Natal!",
+        "texto": "e a PILI veio te dar um abraço",
+        "fala": "Ho, ho, ho! Chegou o Natal! E a PILI veio até você, direto de Erechim, para te dar um abraço bem apertado!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/descarga.jpg",
+        "titulo": "Que ano!",
+        "texto": "safra cheia e grão na moega",
+        "fala": "Que ano! Foi de safra cheia, de caminhão na fila e de grão caindo na moega! Que presentão!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/tombador-ceu.jpg",
+        "titulo": "Sobe, tombador!",
+        "texto": "carreta e bitrem, dia e noite",
+        "fala": "Os tombadores PILI trabalharam firme, levantando carreta e bitrem, dia e noite!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/coletor.jpg",
+        "titulo": "Gira, coletor!",
+        "texto": "amostra de cada carga",
+        "fala": "Os coletores giraram de um lado para o outro, tirando amostra de cada carga!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/galpao.jpg",
+        "titulo": "Feito com orgulho",
+        "texto": "em Erechim, desde 1979",
+        "fala": "E aqui em Erechim, desde 1979, a nossa equipe solda, pinta e monta cada um deles com muito orgulho!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/tombador-26m.jpg",
+        "titulo": "Bora, 2027!",
+        "texto": "mais longe, mais rápido, mais perto",
+        "fala": "E 2027 vem com tudo! A PILI vai mais longe, pelo Brasil e pela América Latina, com uma fábrica cada vez mais conectada, entregando mais rápido e cada vez mais perto de você!"
+      },
+      {
+        "foto": "/cartao-natal/fotos/tombador-galpao.jpg",
+        "titulo": "Feliz Natal!",
+        "texto": "e um 2027 cheio de conquistas",
+        "fala": "Obrigado por estar com a gente em 2026! Feliz Natal, boas festas e um 2027 cheio de conquistas! Um abraço de toda a família PILI!"
+      }
+    ]
+  }
+}
