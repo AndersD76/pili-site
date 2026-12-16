@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
  * - chegada: o caminhao (de gorro de Papai Noel) entra na plataforma;
  * - tomba: a plataforma sobe, os presentes escorregam para a moega e viram
  *   estrelas que sobem;
- * - final: o caminhao saiu e a plataforma sobe por dentro de um pinheiro
+ * - final: o caminhao saiu, a plataforma fica deitada e o pinheiro cresce atras
  *   enfeitado, colocando a estrela no alto da arvore.
  * Atras de tudo, um horizonte de neve com pinheiros e casinhas acesas (Daniel,
  * 16/12/2026: "precisa ser mais natalino a tela"). O tombador fica sempre com
@@ -29,7 +29,7 @@ export type EstadoPalco = 'capa' | 'chegada' | 'tomba' | 'fotos' | 'coletor' | '
 const HX = 170, HY = 422;          // articulacao da plataforma (lado da moega)
 const L = 560;                     // comprimento da plataforma
 const ANGULO: Record<EstadoPalco, number> = {
-  capa: 0, chegada: 0, tomba: -31, fotos: 0, coletor: 0, erechim: 0, final: -51.6,
+  capa: 0, chegada: 0, tomba: -31, fotos: 0, coletor: 0, erechim: 0, final: 0,
 };
 const CILINDROS = [
   { ax: 420, ay: 452, lx: 250 },
@@ -46,6 +46,11 @@ const CORES_PRESENTE = [
   { caixa: '#7A1206', lado: '#4A0A04', fita: '#F5C400', fitaSombra: '#B88A00', estampa: 'pp-listras' },
 ];
 const N_PRESENTES = 26;
+/** Moega: os presentes que caem ficam empilhados em 3 colunas (ate 5 de altura, o de cima sobra para fora). */
+const COLUNAS_MOEGA = [95, 117, 139];
+const ALTURA_PILHA = 5;
+/** Nestas cenas a maquina some; a pilha da moega some junto. */
+const SEM_MAQUINA: EstadoPalco[] = ['fotos', 'coletor', 'erechim'];
 const N_ESTRELAS = 34;
 
 /** Presentes parados na carreta (somem conforme escorregam). A base fica dentro da graneleira. */
@@ -225,13 +230,6 @@ const SAIAS = [2, 3];
 const SAIA = 24;
 const meiaNa = (c: Camada, y: number) => (c.meia * (y - c.topo)) / (c.base - c.topo);
 
-/** A plataforma no angulo final passa por aqui? (enfeites e luzes nao a tapam) */
-function naPlataforma(x: number, y: number) {
-  const a = (ANGULO.final * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-  const dx = x - HX, dy = y - HY;
-  const lx = dx * c + dy * s, ly = -dx * s + dy * c;
-  return lx > -10 && lx < L + 30 && ly > -64 && ly < 16;
-}
 
 /** Curva (quadratica) de um lado a outro da camada, para festao e luzes. */
 function fio(c: Camada, f0: number, f1: number, desce: number) {
@@ -254,7 +252,7 @@ const LUZES_ARVORE = CAMADAS.flatMap((c, ci) => {
     const p = f.em((k + 0.5) / n);
     return { x: r1(p.x), y: r1(p.y), cor: (k + ci) % 4 };
   });
-}).filter(l => !naPlataforma(l.x, l.y));
+});
 const ENFEITES = (() => {
   const r = sorteio(2027);
   const lista: { x: number; y: number; g: string; raio: number }[] = [];
@@ -263,7 +261,6 @@ const ENFEITES = (() => {
       const y = c.topo + (c.base - c.topo) * (0.38 + r() * 0.5);
       const x = AX + (r() * 2 - 1) * meiaNa(c, y) * 0.8;
       const raio = 5.5 + r() * 3.5;
-      if (naPlataforma(x, y)) continue;
       lista.push({ x: r1(x), y: r1(y), g: ['bola-vermelha', 'bola-dourada', 'bola-branca', 'bola-vermelha'][k % 4]!, raio: r1(raio) });
     }
   });
@@ -408,7 +405,8 @@ export function PalcoTombador({ estado }: { estado: EstadoPalco }) {
   const sim = useRef({
     ang: 0, vAng: 0, cx: -1100, vCx: 0, giro: 0,
     emitidos: 0, ultimaEmissao: 0, ultimaEstrela: 0,
-    pres: Array.from({ length: N_PRESENTES }, () => ({ vivo: false, x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 })),
+    pres: Array.from({ length: N_PRESENTES }, () => ({ vivo: false, parado: false, col: 0, x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 })),
+    pilha: COLUNAS_MOEGA.map(() => 0),
     est: Array.from({ length: N_ESTRELAS }, () => ({ vivo: false, x: 0, y: 0, vy: 0, t: 0, s: 1 })),
   });
 
@@ -420,7 +418,8 @@ export function PalcoTombador({ estado }: { estado: EstadoPalco }) {
     if (estado === 'chegada' || estado === 'capa') {
       if (anterior !== 'chegada') { s.cx = -1100; s.vCx = 0; s.ang = 0; s.vAng = 0; }
       s.emitidos = 0;
-      s.pres.forEach(p => { p.vivo = false; });
+      s.pres.forEach(p => { p.vivo = false; p.parado = false; });
+      s.pilha.fill(0);
     }
   }, [estado]);
 
@@ -469,7 +468,10 @@ export function PalcoTombador({ estado }: { estado: EstadoPalco }) {
         const p = s.pres.find(q => !q.vivo);
         if (p) {
           const o = mundo(30 + s.cx + 8, -18 - 92 + Math.random() * 26, s.ang);
-          Object.assign(p, { vivo: true, x: o.x, y: o.y, vx: -40 + Math.random() * 46, vy: -30, r: 0, vr: -180 + Math.random() * 360 });
+          const menor = Math.min(...s.pilha);
+          const livres = s.pilha.map((h, k) => (h === menor ? k : -1)).filter(k => k >= 0);
+          const col = livres[Math.floor(Math.random() * livres.length)] ?? 0;
+          Object.assign(p, { vivo: true, parado: false, col, x: o.x, y: o.y, vx: -40 + Math.random() * 46, vy: -30, r: 0, vr: -180 + Math.random() * 360 });
           s.emitidos++;
           s.ultimaEmissao = agora;
         }
@@ -485,11 +487,25 @@ export function PalcoTombador({ estado }: { estado: EstadoPalco }) {
       s.pres.forEach((p, i) => {
         const g = presentes.current[i];
         if (!p.vivo) { g?.setAttribute('opacity', '0'); return; }
+        if (p.parado) {
+          g?.setAttribute('opacity', SEM_MAQUINA.includes(e) ? '0' : '1');
+          return;
+        }
         p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
-        if (p.y > 408) {
-          // Caiu na moega: vira estrela.
+        // Na descida o presente vai para a coluna dele na moega.
+        const cx = COLUNAS_MOEGA[p.col]!;
+        if (p.y > 330) { p.x += (cx - p.x) * Math.min(1, dt * 6); p.vr *= 1 - Math.min(1, dt * 4); }
+        const h = s.pilha[p.col]!;
+        const pouso = 460 - h * 21;
+        if (h < ALTURA_PILHA && p.y >= pouso) {
+          // Caiu na moega: fica la, enchendo, e solta uma estrela.
+          s.pilha[p.col] = h + 1;
+          Object.assign(p, { parado: true, x: cx + (Math.random() - 0.5) * 4, y: pouso, r: (Math.random() - 0.5) * 16 });
+          soltarEstrela(cx);
+        } else if (h >= ALTURA_PILHA && p.y > 380) {
+          // Moega cheia: vira estrela.
           p.vivo = false;
-          soltarEstrela(Math.max(84, Math.min(156, p.x)));
+          soltarEstrela(cx);
         }
         g?.setAttribute('opacity', '1');
         g?.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(0)})`);
@@ -603,6 +619,23 @@ export function PalcoTombador({ estado }: { estado: EstadoPalco }) {
       <path d="M-2000 452 Q-1400 436 -800 448 T400 444 T1600 450 T3000 442 V1004 H-2000Z" fill="#B7C7D6" opacity={0.3} />
       <path d="M-2000 476 Q-1200 462 -400 472 T1200 468 T3000 474 V1004 H-2000Z" fill="#A9BBCC" opacity={0.3} />
       <Arvore />
+      <ArvoreFrente />
+      {/* estrela no topo da arvore, so no final */}
+      <g className="ponta" transform={`translate(${AX} -57)`}>
+        <g className="halo">
+          <circle r={70} fill="url(#halo-estrela)" />
+          {RAIOS.map((r, i) => (
+            <path key={i} d={`M0 ${-r.comp} L2.4 -12 L0 -8 L-2.4 -12Z`} fill="#FFF4C2" opacity={0.75} transform={`rotate(${r.r})`} />
+          ))}
+        </g>
+        <circle r={30} fill="url(#halo-estrela)" />
+        <g transform="scale(2.7)" stroke={TINTA} strokeWidth={0.25} strokeLinejoin="round">
+          {FACETAS.map(([a, b], i) => (
+            <g key={i}><path d={a} fill="#FFE36A" /><path d={b} fill="#E0A800" /></g>
+          ))}
+        </g>
+        <circle cx={-6} cy={-9} r={2.2} fill="#FFFFFF" opacity={0.9} />
+      </g>
 
       <g className="maquina">
         {/* fosso da plataforma (corte do concreto) e moega com grelha */}
@@ -778,30 +811,12 @@ export function PalcoTombador({ estado }: { estado: EstadoPalco }) {
           {CILINDROS.map((c, i) => (
             <path key={i} d={`M${c.lx - 7} -4 V1.5 A7 7 0 0 0 ${c.lx + 7} 1.5 V-4Z`} fill="#D4A800" stroke={TINTA} strokeWidth={0.9} />
           ))}
-          {/* estrela na ponta, so no final (desvira o angulo para ficar em pe) */}
-          <g className="ponta" transform={`translate(${L - 8} -74) rotate(${-ANGULO.final})`}>
-            <g className="halo">
-              <circle r={70} fill="url(#halo-estrela)" />
-              {RAIOS.map((r, i) => (
-                <path key={i} d={`M0 ${-r.comp} L2.4 -12 L0 -8 L-2.4 -12Z`} fill="#FFF4C2" opacity={0.75} transform={`rotate(${r.r})`} />
-              ))}
-            </g>
-            <circle r={30} fill="url(#halo-estrela)" />
-            <g transform="scale(2.7)" stroke={TINTA} strokeWidth={0.25} strokeLinejoin="round">
-              {FACETAS.map(([a, b], i) => (
-                <g key={i}><path d={a} fill="#FFE36A" /><path d={b} fill="#E0A800" /></g>
-              ))}
-            </g>
-            <circle cx={-6} cy={-9} r={2.2} fill="#FFFFFF" opacity={0.9} />
-          </g>
         </g>
         {/* pino da articulacao (fica parado: e o centro do giro) */}
         <circle cx={HX} cy={HY} r={6} fill="#5C646C" stroke={TINTA} strokeWidth={1} />
         <circle cx={HX} cy={HY} r={2} fill="#2B2F36" />
       </g>
 
-      {/* a arvore abraca a plataforma no final: galhos de baixo, bolas e luzes na frente dela */}
-      <ArvoreFrente />
 
       {/* presentes caindo e estrelas subindo */}
       {Array.from({ length: N_PRESENTES }, (_, i) => (
