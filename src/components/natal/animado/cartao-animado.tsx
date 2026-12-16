@@ -90,10 +90,10 @@ export default function CartaoAnimado() {
       {r.etapa === 'capa' && (
         <section className={s.capa} data-abrindo={abrindo}>
           <div className={s.capaTexto}>
-            <h1 className={s.capaTitulo}>Tem presente da PILI pra você!</h1>
-            <p className={s.capaApoio}>Toque no presente para abrir. Com som fica melhor.</p>
+            <h1 className={s.capaTitulo}><span className={s.linha}>O nosso maior</span> <span className={s.linha}>presente em</span> <span className={s.linha}>2026 foi você.</span></h1>
+            <p className={s.capaApoio}>Toque para abrir a nossa mensagem de Natal. Com som fica melhor.</p>
           </div>
-          <button type="button" className={s.presente} onClick={abrir} aria-label="Abrir o presente" autoFocus>
+          <button type="button" className={s.presente} onClick={abrir} aria-label="Abrir a mensagem de Natal">
             <svg viewBox="-50 -40 340 300" aria-hidden>
               {/* guirlanda atras do presente */}
               <g className={s.guirlanda}>

@@ -56,6 +56,7 @@
 }
 .capaTexto { transition: opacity 0.5s ease, transform 0.5s ease; }
 .capa[data-abrindo="true"] .capaTexto { opacity: 0; transform: translateY(-20px); }
+.linha { display: block; white-space: nowrap; }
 .capaTitulo {
   margin: 0;
   font-size: clamp(3.2rem, 8vw, 9rem);
@@ -298,7 +299,7 @@
     align-content: center;
     gap: 5vh;
   }
-  .capaTitulo { font-size: clamp(3rem, 15vw, 5.2rem); }
+  .capaTitulo { font-size: clamp(2.6rem, 12.5vw, 4.6rem); }
   .presente svg { width: min(64vw, 300px); }
   .cena {
     grid-template-columns: minmax(0, 1fr);
