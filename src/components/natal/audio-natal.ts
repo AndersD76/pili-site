@@ -108,6 +108,8 @@ export class SomNatal {
   async falar(url: string, aoTerminar: () => void): Promise<number> {
     const b = await this.buffer(url);
     if (!b || !this.ctx || !this.mestre || !this.trilha) return 0;
+    // Som bloqueado pelo navegador: sem voz, o cartao segue pelo tempo de leitura.
+    if (this.ctx.state !== 'running') return 0;
     this.pararFala();
     const f = this.ctx.createBufferSource();
     f.buffer = b; f.connect(this.mestre);

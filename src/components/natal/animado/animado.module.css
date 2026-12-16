@@ -52,14 +52,15 @@
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   align-items: center;
   gap: 4vw;
-  padding: 0 var(--margem);
+  /* Tela larga: a capa fica so no ceu, acima da neve e da plataforma (Daniel, 16/12: posicao errada em tela grande e baixa). */
+  padding: 96px var(--margem) 30vh;
 }
 .capaTexto { transition: opacity 0.5s ease, transform 0.5s ease; }
 .capa[data-abrindo="true"] .capaTexto { opacity: 0; transform: translateY(-20px); }
 .linha { display: block; white-space: nowrap; }
 .capaTitulo {
   margin: 0;
-  font-size: clamp(3.2rem, 8vw, 9rem);
+  font-size: clamp(2.6rem, min(8vw, 12vh), 9rem);
   font-weight: 900;
   font-variation-settings: "wdth" 62;
   line-height: 0.88;
@@ -85,7 +86,7 @@
   cursor: pointer;
 }
 .presente svg {
-  width: clamp(220px, 30vw, 440px);
+  width: clamp(180px, min(30vw, 44vh), 440px);
   height: auto;
   overflow: visible;
   animation: pulinho 2.6s ease-in-out infinite;
@@ -102,6 +103,9 @@
 .capa[data-abrindo="true"] .presente svg { animation: none; }
 .capa[data-abrindo="true"] .tampa { transform: translate(-40px, -190px) rotate(-32deg); opacity: 0; }
 .abrirRotulo {
+  /* Acima do svg animado (a guirlanda passa um pouco da caixa do desenho). */
+  position: relative;
+  z-index: 1;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -201,7 +205,10 @@
   width: clamp(100px, 9vw, 150px);
   height: auto;
   pointer-events: none;
+  transition: opacity 0.8s ease, transform 0.8s ease;
 }
+/* No final a estrela da arvore sobe ate o alto: as bolas saem para nao bater nela. */
+.palco[data-estado="final"] .bolas { opacity: 0; transform: translateY(-40px); }
 .palco :global(.lampada) { animation: pisca 1.2s ease-in-out infinite alternate; }
 .palco :global(.balanca) { animation: balanca 3.4s ease-in-out infinite alternate; }
 @keyframes balanca { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
@@ -212,9 +219,10 @@
 .area { position: relative; min-height: 0; }
 .palcoSvg {
   position: absolute;
-  left: 30%;
   right: -2%;
   bottom: 0;
+  /* Largura limitada pela altura: a arvore do final passa acima do desenho e cortava em tela larga e baixa. */
+  width: min(72vw, 112vh);
 }
 .palcoSvg svg { display: block; width: 100%; height: auto; max-height: 88vh; }
 
@@ -239,6 +247,18 @@
 }
 .palco[data-estado="final"] :global(.palco-tombador .arvore) { opacity: 1; transform: none; }
 .palco :global(.palco-tombador .luzesArvore circle) { animation: pisca 0.9s ease-in-out infinite alternate; }
+/* Fumaca das chamines das casinhas: sobe, abre e some. */
+.palco :global(.palco-tombador .fumaca) {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fumaca 4.8s cubic-bezier(0.25, 0.6, 0.35, 1) infinite;
+}
+@keyframes fumaca {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  18% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(-9px, -34px) scale(2); }
+}
 
 /* Guirlanda atras do presente da capa. */
 .guirlanda { transform-box: fill-box; transform-origin: center; }
@@ -299,8 +319,8 @@
     align-content: center;
     gap: 5vh;
   }
-  .capaTitulo { font-size: clamp(2.6rem, 12.5vw, 4.6rem); }
-  .presente svg { width: min(64vw, 300px); }
+  .capaTitulo { font-size: clamp(2.3rem, 11vw, 4.2rem); }
+  .presente svg { width: min(46vw, 22vh, 220px); }
   .cena {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -313,8 +333,8 @@
   .legenda { font-size: 1.05rem; }
   .cenas { margin-top: 1rem; }
   /* No celular o palco sobe para o meio da tela; corta so as margens vazias do desenho (a moega fica). */
-  .palcoSvg { left: -6%; right: -5%; bottom: 14vh; }
-  .capa { padding-top: 90px; }
+  .palcoSvg { left: -6%; right: -5%; bottom: 14vh; width: auto; }
+  .capa { padding-top: 112px; padding-bottom: 29vh; gap: 2.2vh; }
   .cartoes { inset: 2vh 0 6vh; flex-wrap: wrap; gap: 0; }
   .cartao { width: 40vw; margin: 0 -2vw; }
   .cartao:nth-of-type(2) { margin-top: 4vh; }
@@ -328,4 +348,5 @@
   .presente svg, .palavra, .cartao, .ano { animation: none; }
   .palco :global(:is(.lampada, .balanca, .halo)),
   .palco :global(.palco-tombador :is(.luzes, .luzesArvore) circle), .baga { animation: none; }
+  .palco :global(.palco-tombador .fumaca) { animation: none; opacity: 0.35; }
 }

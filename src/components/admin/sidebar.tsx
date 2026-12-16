@@ -21,6 +21,7 @@ import {
   Milestone,
   PanelTop,
   RefreshCw,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Analytics", href: "/admin/analytics", icon: ChartLine },
   { label: "Leads", href: "/admin/leads", icon: Users },
+  { label: "Campanhas", href: "/admin/campanhas", icon: Megaphone },
   { label: "Manutenção", href: "/admin/manutencao", icon: Wrench },
   { label: "Portal Pili", href: "/admin/portal-pili", icon: RefreshCw },
   {

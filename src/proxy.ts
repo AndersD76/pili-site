@@ -16,6 +16,7 @@ export const config = {
   matcher: [
     "/",
     "/(pt-BR|en|es)/:path*",
-    "/((?!api|_next|_vercel|admin|portal|.*\\..*).*)",
+    // `c/` = link curto de campanha (/c/<token>), sem idioma.
+    "/((?!api|_next|_vercel|admin|portal|c/|.*\\..*).*)",
   ],
 };

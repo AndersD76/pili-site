@@ -4,9 +4,11 @@
 import { useEffect, useState } from 'react';
 import ROTEIRO from './roteiro.json';
 import { semPausas, useRoteiro } from '../use-roteiro';
+import { useCampanha } from '../use-campanha';
 import { PalcoTombador, type EstadoPalco } from './palco-tombador';
 import { Neve } from './neve';
 import { Varal } from './varal';
+import { PresenteCapa } from './presente-capa';
 import s from './animado.module.css';
 
 /**
@@ -54,6 +56,7 @@ function Ano({ ativo }: { ativo: boolean }) {
 
 export default function CartaoAnimado() {
   const r = useRoteiro({ versao: 'animado', musica: ROTEIRO.musica, falas: FALAS, respiro: 900 });
+  const campanha = useCampanha(r.etapa);
   const [abrindo, setAbrindo] = useState(false);
   const c = ROTEIRO.cenas[r.cena] ?? ROTEIRO.cenas[0]!;
   const estado: EstadoPalco = r.etapa === 'capa' ? 'capa' : r.etapa === 'fim' ? 'final' : (c.palco as EstadoPalco);
@@ -94,33 +97,7 @@ export default function CartaoAnimado() {
             <p className={s.capaApoio}>Toque para abrir a nossa mensagem de Natal. Com som fica melhor.</p>
           </div>
           <button type="button" className={s.presente} onClick={abrir} aria-label="Abrir a mensagem de Natal">
-            <svg viewBox="-50 -40 340 300" aria-hidden>
-              {/* guirlanda atras do presente */}
-              <g className={s.guirlanda}>
-                {Array.from({ length: 40 }, (_, i) => {
-                  const a = (i / 40) * Math.PI * 2;
-                  return <circle key={i} cx={Math.round(120 + Math.cos(a) * 128)} cy={Math.round(130 + Math.sin(a) * 128)} r={i % 2 ? 22 : 19}
-                    fill={i % 3 ? '#1F7A4D' : '#14532D'} />;
-                })}
-                {Array.from({ length: 14 }, (_, i) => {
-                  const a = (i / 14) * Math.PI * 2 + 0.2;
-                  return <circle key={`b${i}`} cx={Math.round(120 + Math.cos(a) * 132)} cy={Math.round(130 + Math.sin(a) * 132)} r={5}
-                    fill={i % 2 ? '#E30613' : '#F5C400'} className={s.baga} style={{ animationDelay: `${(i % 4) * 0.3}s` }} />;
-                })}
-                <path d="M120 250 C96 226 70 250 92 262 Z M120 250 C144 226 170 250 148 262 Z" fill="#E30613" />
-              </g>
-              <ellipse cx="120" cy="226" rx="92" ry="9" fill="#5F0C00" opacity=".55" />
-              <rect x="34" y="96" width="172" height="128" rx="6" fill="#F5C400" />
-              <rect x="150" y="96" width="56" height="128" fill="#D4A800" />
-              <rect x="108" y="96" width="24" height="128" fill="#FFFFFF" />
-              <g className={s.tampa}>
-                <rect x="24" y="70" width="192" height="34" rx="6" fill="#FFE36A" />
-                <rect x="160" y="70" width="56" height="34" fill="#F5C400" />
-                <rect x="106" y="70" width="28" height="34" fill="#FFFFFF" />
-                <path d="M120 70 C92 22 52 38 72 62 C80 70 104 72 120 70 C136 72 160 70 168 62 C188 38 148 22 120 70Z" fill="#FFFFFF" />
-                <circle cx="120" cy="66" r="9" fill="#F7F7F7" />
-              </g>
-            </svg>
+            <PresenteCapa />
             <span className={s.abrirRotulo}>Abrir</span>
           </button>
         </section>
@@ -140,7 +117,7 @@ export default function CartaoAnimado() {
                 <p className={s.legenda} data-visivel>Que 2027 venha com safra cheia. Um abraço da família PILI.</p>
                 <div className={s.acoes}>
                   <button type="button" className={s.botao} onClick={deNovo}>Ver de novo</button>
-                  <a className={s.botaoClaro} href="https://www.pili.ind.br">Conhecer a PILI</a>
+                  <a className={s.botaoClaro} href="https://www.pili.ind.br" onClick={campanha.clicouConhecer}>Conhecer a PILI</a>
                 </div>
               </>
             )}

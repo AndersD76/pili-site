@@ -69,20 +69,22 @@ export function useRoteiro({ versao, musica, falas, respiro }: Opcoes) {
     if (etapa !== 'cena') return;
     let vivo = true;
     const s = som.current;
-    const proxima = () => { if (vivo) relogio.current = window.setTimeout(() => irPara(cena + 1), respiro); };
+    // Passa uma vez so: pelo fim da fala ou pelo relogio de seguranca, o que vier primeiro.
+    let passou = false;
+    const proxima = () => { if (!vivo || passou) return; passou = true; relogio.current = window.setTimeout(() => irPara(cena + 1), respiro); };
     // ~180 palavras por minuto, mais o tempo de o olho chegar ao texto.
     const leitura = () => Math.max(4000, 1600 + (falas[cena] ?? "").split(/\s+/).length * 330);
+    let seguranca = 0;
     const comeco = window.setTimeout(async () => {
       if (!vivo) return;
       setFalando(true);
       const ms = s ? await s.falar(url(cena), () => { if (vivo) proxima(); }) : 0;
       if (!vivo) return;
       setDuracao((ms || leitura()) + respiro);
-      if (ms === 0) {
-        relogio.current = window.setTimeout(() => { if (vivo) proxima(); }, leitura());
-      }
+      // Sem voz, passa pelo tempo de leitura; com voz, o relogio so garante que o cartao nunca trava.
+      seguranca = window.setTimeout(() => { if (vivo) proxima(); }, ms ? ms + 1500 : leitura());
     }, 450);
-    return () => { vivo = false; window.clearTimeout(comeco); };
+    return () => { vivo = false; window.clearTimeout(comeco); window.clearTimeout(seguranca); };
   }, [etapa, cena, falas, respiro, irPara, url]);
 
   /** O toque de abrir: destrava o som e comeca. */

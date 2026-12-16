@@ -905,3 +905,74 @@ model Filial {
 
   @@index([ativa, ordem])
 }
+
+// ---------------------------------------------------------------- campanhas
+// Daniel, 16/12/2026: "quem abrir a msg deve gravar no site; no site, nao no
+// portal; vamos passar a fazer mais campanhas". Cada pessoa recebe um link
+// proprio (/c/<token>); a pagina da campanha registra os eventos. Sem token,
+// o evento e anonimo, so contado. Nao se guarda IP.
+
+enum TipoEventoCampanha {
+  ABRIU
+  INICIOU
+  ASSISTIU_FIM
+  CLICOU_CONHECER
+}
+
+model Campanha {
+  id            String           @id @default(cuid())
+  nome          String
+  slug          String           @unique
+  /// Caminho da pagina, sem idioma. Ex.: /natal/animado
+  paginaDestino String
+  ativa         Boolean          @default(true)
+  /// Textos com as variaveis {nome}, {empresa}, {cidade}, {uf} e {link}.
+  textoWhatsapp String           @db.Text
+  emailAssunto  String
+  emailCorpo    String           @db.Text
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+  destinatarios Destinatario[]
+  eventos       EventoCampanha[]
+
+  @@index([paginaDestino, ativa])
+}
+
+model Destinatario {
+  id         String           @id @default(cuid())
+  campanhaId String
+  campanha   Campanha         @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  nome       String
+  empresa    String?
+  cidade     String?
+  uf         String?
+  telefone   String?
+  email      String?
+  /// Base62, 10 caracteres, gerado com crypto: vai no link /c/<token>.
+  token      String           @unique
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  eventos    EventoCampanha[]
+
+  @@index([campanhaId])
+}
+
+model EventoCampanha {
+  id             String             @id @default(cuid())
+  campanhaId     String
+  campanha       Campanha           @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  /// Nulo = link geral, anonimo.
+  destinatarioId String?
+  destinatario   Destinatario?      @relation(fields: [destinatarioId], references: [id], onDelete: Cascade)
+  tipo           TipoEventoCampanha
+  /// "celular" ou "computador", pelo user agent.
+  aparelho       String?
+  navegador      String?
+  /// So quando a plataforma manda o cabecalho de geolocalizacao.
+  cidade         String?
+  uf             String?
+  referer        String?
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@index([campanhaId, tipo])
+  @@index([destinatarioId, tipo])
+}

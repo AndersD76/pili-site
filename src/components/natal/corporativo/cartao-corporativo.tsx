@@ -3,6 +3,7 @@
 
 import ROTEIRO from './roteiro.json';
 import { semPausas, useRoteiro } from '../use-roteiro';
+import { useCampanha } from '../use-campanha';
 import { Atmosfera } from './atmosfera';
 import { EstrelaFina, Guirlanda, Ramo } from './ornamentos';
 import s from './corporativo.module.css';
@@ -32,6 +33,7 @@ const COM_NEVE = new Set([0, 3, 5]);
 
 export default function CartaoCorporativo() {
   const r = useRoteiro({ versao: 'corporativo', musica: ROTEIRO.musica, falas: FALAS, respiro: 1500 });
+  const campanha = useCampanha(r.etapa);
   const c = ROTEIRO.cenas[r.cena] ?? ROTEIRO.cenas[0]!;
   const emCena = r.etapa === 'cena';
   const luzes = emCena ? 14 : 32;
@@ -112,7 +114,7 @@ export default function CartaoCorporativo() {
           <p className={s.fimAssina}>Da família PILI para a sua</p>
           <div className={s.acoes}>
             <button type="button" className={s.assistir} onClick={r.reiniciar}>Assistir de novo</button>
-            <a className={s.link} href="https://www.pili.ind.br">Conhecer a PILI</a>
+            <a className={s.link} href="https://www.pili.ind.br" onClick={campanha.clicouConhecer}>Conhecer a PILI</a>
           </div>
         </section>
       )}
