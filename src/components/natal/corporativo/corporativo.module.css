@@ -1,0 +1,337 @@
+/*
+ * Cartao corporativo: filme institucional de Natal, sobrio.
+ * Grafite #14181D, dourado #D9B46A, vermelho PILI #E30613 e verde-pinheiro
+ * #1F4D3A (nos ramos). Archivo expandida (wdth 125) leve nos titulos.
+ */
+.palco {
+  --chao: #14181D;
+  --noite: #0C101A;
+  --aco: #9AA3AD;
+  --nevoa: #D9DEE3;
+  --ouro: #D9B46A;
+  --vermelho: #E30613;
+  --margem: max(6vw, 22px, env(safe-area-inset-left, 0px));
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--chao);
+  color: #fff;
+  font-family: var(--font-natal), var(--font-archivo), Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------ fotos */
+.fotos { position: absolute; inset: 0; overflow: hidden; }
+.foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 1.8s ease;
+}
+.foto[data-ativa="true"] {
+  opacity: 1;
+  animation: camera 22s linear forwards;
+}
+@keyframes camera {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.16) translate3d(-1.5%, -1%, 0); }
+}
+.veu {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgb(20 24 29 / 0.94) 0%, rgb(20 24 29 / 0.6) 30%, rgb(20 24 29 / 0) 62%),
+    linear-gradient(to right, rgb(20 24 29 / 0.55) 0%, rgb(20 24 29 / 0) 55%);
+  transition: background 1.2s ease;
+}
+/* Capa e fim: noite. */
+.palco[data-etapa="capa"] .veu {
+  background:
+    radial-gradient(70% 60% at 75% 45%, rgb(12 16 26 / 0.35) 0%, rgb(12 16 26 / 0.78) 100%),
+    linear-gradient(to top, rgb(12 16 26 / 0.95) 0%, rgb(12 16 26 / 0.2) 60%);
+}
+.palco[data-etapa="fim"] .veu {
+  background: radial-gradient(60% 60% at 50% 42%, rgb(12 16 26 / 0.62) 0%, rgb(12 16 26 / 0.9) 100%);
+}
+
+/* ------------------------------------------------------------ ramos de pinheiro */
+.ramoTopo, .ramoBase {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  height: auto;
+  pointer-events: none;
+}
+.ramoTopo { top: 0; width: clamp(220px, 27vw, 440px); }
+.ramoBase { bottom: 0; width: clamp(170px, 19vw, 330px); transform: scaleY(-1); opacity: 0.92; }
+.palco :global(.luzinha) { animation: luzinha 1.9s ease-in-out infinite alternate; }
+@keyframes luzinha { from { opacity: 1; } to { opacity: 0.35; } }
+
+/* ------------------------------------------------------------ topo */
+.topo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(3.2vh, 18px, env(safe-area-inset-top, 0px)) var(--margem) 0;
+}
+.marca { display: flex; align-items: center; gap: 12px; }
+.logo { height: clamp(24px, 2.6vw, 34px); width: auto; }
+.filete { width: clamp(28px, 3.4vw, 52px); height: 1px; background: var(--ouro); }
+.estrela { width: 13px; height: 13px; animation: brilho 3.2s ease-in-out infinite; }
+@keyframes brilho {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+.som {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 999px;
+  background: rgb(20 24 29 / 0.55);
+  color: #fff;
+  font: 500 0.95rem/1 var(--font-natal), Arial, sans-serif;
+  cursor: pointer;
+}
+.som:hover { border-color: #fff; }
+
+/* ------------------------------------------------------------ texto da cena */
+.texto {
+  position: absolute;
+  z-index: 2;
+  left: var(--margem);
+  right: var(--margem);
+  bottom: 15vh;
+  max-width: 64rem;
+}
+.titulo {
+  margin: 0;
+  font-size: clamp(3rem, 8.4vw, 9rem);
+  font-weight: 250;
+  font-variation-settings: "wdth" 125;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  animation: titulo 1.4s cubic-bezier(0.16, 0.8, 0.12, 1) both;
+}
+@keyframes titulo {
+  from { opacity: 0; transform: translate3d(0, 0.35em, 0); clip-path: inset(-30% -5% 100% -5%); }
+  to { opacity: 1; transform: none; clip-path: inset(-30% -5% -30% -5%); }
+}
+.legenda {
+  margin: clamp(1rem, 2.2vh, 1.6rem) 0 0;
+  max-width: 46ch;
+  color: var(--nevoa);
+  font-size: clamp(1.1rem, 1.45vw, 1.5rem);
+  font-weight: 400;
+  font-variation-settings: "wdth" 100;
+  line-height: 1.45;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.legenda[data-visivel="true"] { opacity: 1; transform: none; }
+
+/* ------------------------------------------------------------ barra das cenas */
+.cenas {
+  position: absolute;
+  z-index: 3;
+  left: var(--margem);
+  bottom: max(4.5vh, 12px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 8px;
+  width: min(30rem, 50vw);
+}
+.cenaBotao {
+  flex: 1;
+  padding: 20px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.cenaBotao:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.trilho {
+  display: block;
+  height: 2px;
+  background: rgb(255 255 255 / 0.24);
+  overflow: hidden;
+}
+.enche {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--vermelho);
+}
+.enche[data-estado="feita"] { width: 100%; background: var(--ouro); }
+.enche[data-estado="andando"] { animation: encher linear forwards; }
+@keyframes encher { from { width: 0; } to { width: 100%; } }
+
+/* ------------------------------------------------------------ guirlanda (traco que se desenha) */
+.palco :global(.traco) :is(path, circle) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: desenha 2.6s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards;
+}
+@keyframes desenha { to { stroke-dashoffset: 0; } }
+
+/* ------------------------------------------------------------ capa */
+.capa {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: end;
+  gap: 4vw;
+  padding: 0 var(--margem) 14vh;
+}
+.guirlandaCapa {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  width: min(32vw, 58vh);
+  height: auto;
+  margin-right: 4vw;
+}
+.capaTexto {
+  grid-column: 1;
+  grid-row: 1;
+  max-width: 60rem;
+  animation: titulo 1.6s cubic-bezier(0.16, 0.8, 0.12, 1) both;
+}
+.capaTitulo {
+  margin: 0;
+  font-size: clamp(3.4rem, 10vw, 10.5rem);
+  font-weight: 200;
+  font-variation-settings: "wdth" 125;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+.capaApoio {
+  margin: 1.4rem 0 2rem;
+  max-width: 36ch;
+  color: var(--nevoa);
+  font-size: clamp(1.05rem, 1.3vw, 1.3rem);
+  line-height: 1.45;
+}
+.assistir {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 30px 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--chao);
+  font: 600 1.05rem/1 var(--font-natal), Arial, sans-serif;
+  cursor: pointer;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.assistir:hover { transform: translateY(-1px); background: #F4ECDD; }
+.assistir:focus-visible, .link:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.play {
+  width: 0;
+  height: 0;
+  border-left: 12px solid var(--vermelho);
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+
+/* ------------------------------------------------------------ fim */
+.fim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--margem);
+  text-align: center;
+}
+.guirlandaFim { width: clamp(130px, 22vh, 220px); height: auto; margin-bottom: 1.2rem; }
+.fimTitulo {
+  margin: 0;
+  font-size: clamp(3.4rem, 9vw, 9.5rem);
+  font-weight: 200;
+  font-variation-settings: "wdth" 125;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  animation: titulo 1.8s 0.6s cubic-bezier(0.16, 0.8, 0.12, 1) both;
+}
+.fimFrase {
+  margin: 1.2rem 0 0;
+  color: var(--nevoa);
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  animation: titulo 1.8s 1s cubic-bezier(0.16, 0.8, 0.12, 1) both;
+}
+.fimAssina {
+  margin: 0.6rem 0 2.2rem;
+  color: var(--ouro);
+  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  animation: titulo 1.8s 1.2s cubic-bezier(0.16, 0.8, 0.12, 1) both;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px 28px;
+  animation: titulo 1.8s 1.4s cubic-bezier(0.16, 0.8, 0.12, 1) both;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--vermelho);
+  text-decoration-thickness: 2px;
+}
+
+/* ------------------------------------------------------------ celular em pe:
+ * foto em cima e o texto num painel grafite embaixo, sem cobrir o produto. */
+@media (max-aspect-ratio: 4/5) {
+  .palco[data-etapa="cena"] .fotos { bottom: 42%; }
+  .palco[data-etapa="cena"] .veu {
+    background: linear-gradient(to top, var(--chao) 0%, rgb(20 24 29 / 0) 28%),
+      linear-gradient(to bottom, rgb(20 24 29 / 0.55) 0%, rgb(20 24 29 / 0) 22%);
+  }
+  .texto {
+    top: calc(58% + 4px);
+    bottom: auto;
+  }
+  .titulo { font-size: clamp(2.5rem, 11.5vw, 4.2rem); }
+  .legenda { font-size: 1.1rem; line-height: 1.5; margin-top: 0.9rem; }
+  .cenas { right: var(--margem); width: auto; }
+  .ramoTopo { width: 58vw; }
+  .ramoBase { display: none; }
+  .capa {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-top: 110px;
+    padding-bottom: 10vh;
+  }
+  .guirlandaCapa { grid-column: 1; grid-row: 1; justify-self: center; width: min(58vw, 34vh); margin: 0; }
+  .capaTexto { grid-column: 1; grid-row: 2; }
+  .capaTitulo { font-size: clamp(3.4rem, 17vw, 6rem); }
+  .fimTitulo { font-size: clamp(3rem, 15vw, 5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foto[data-ativa="true"], .titulo, .capaTexto, .fimTitulo, .fimFrase, .fimAssina, .acoes, .estrela { animation: none; }
+  .palco :global(.luzinha) { animation: none; }
+  .palco :global(.traco) :is(path, circle) { animation: none; stroke-dashoffset: 0; }
+  .foto { transition-duration: 0.4s; }
+}

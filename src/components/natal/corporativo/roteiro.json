@@ -1,0 +1,41 @@
+{
+  "musica": "/cartao-natal/musica-corporativo.mp3",
+  "cenas": [
+    {
+      "foto": "/cartao-natal/fotos/tombador-galpao.jpg",
+      "foco": "38% 50%",
+      "titulo": "2026.",
+      "fala": "Tem um momento do ano em que tudo desacelera / e a gente olha para trás."
+    },
+    {
+      "foto": "/cartao-natal/fotos/tombador-ceu.jpg",
+      "foco": "62% 40%",
+      "titulo": "Moegas cheias.",
+      "fala": "Em 2026, vimos caminhões chegando de madrugada, / moegas cheias, / gente trabalhando até tarde."
+    },
+    {
+      "foto": "/catalogo/coletor-fixo.jpg",
+      "foco": "50% 35%",
+      "titulo": "Em cada canto.",
+      "fala": "E vimos os nossos equipamentos fazendo parte disso, / em cada canto do Brasil."
+    },
+    {
+      "foto": "/cartao-natal/fotos/descarga.jpg",
+      "foco": "40% 60%",
+      "titulo": "Confiança.",
+      "fala": "Nada disso seria possível / sem a sua confiança."
+    },
+    {
+      "foto": "/cartao-natal/fotos/tombador-26m.jpg",
+      "foco": "45% 50%",
+      "titulo": "Obrigado.",
+      "fala": "Por isso, neste Natal, / a nossa palavra é uma só: / obrigado."
+    },
+    {
+      "foto": "/cartao-natal/fotos/tombador-30.jpg",
+      "foco": "55% 45%",
+      "titulo": "Feliz Natal.",
+      "fala": "Que 2027 traga saúde, paz / e uma safra farta. / Feliz Natal."
+    }
+  ]
+}

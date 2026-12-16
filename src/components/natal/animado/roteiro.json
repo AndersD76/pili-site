@@ -1,0 +1,47 @@
+{
+  "musica": "/cartao-natal/musica-animado.mp3",
+  "cenas": [
+    {
+      "palco": "chegada",
+      "titulo": "Chegou o Natal!",
+      "fala": "Ho, ho, ho! / O Natal chegou / e veio de caminhão!"
+    },
+    {
+      "palco": "tomba",
+      "titulo": "Sobe a plataforma!",
+      "fala": "Sobe a plataforma... / e, desta vez, / o que cai na moega são presentes!"
+    },
+    {
+      "palco": "fotos",
+      "titulo": "Que ano!",
+      "fala": "Que ano foi 2026! / Caminhão chegando de madrugada, / moega cheia, / gente trabalhando até tarde!",
+      "fotos": [
+        "/cartao-natal/fotos/tombador-ceu.jpg",
+        "/cartao-natal/fotos/tombador-30.jpg",
+        "/cartao-natal/fotos/descarga.jpg"
+      ]
+    },
+    {
+      "palco": "coletor",
+      "titulo": "Gira, coletor!",
+      "fala": "E os nossos coletores lá, / girando de um lado para o outro, / em cada canto do Brasil!",
+      "fotos": [
+        "/catalogo/coletor-movel-2.jpg",
+        "/catalogo/coletor-fixo.jpg"
+      ]
+    },
+    {
+      "palco": "erechim",
+      "titulo": "Feito em Erechim",
+      "fala": "Desde 1979, em Erechim, / tem uma turma inteira / torcendo pela sua safra!",
+      "fotos": [
+        "/cartao-natal/fotos/galpao.jpg"
+      ]
+    },
+    {
+      "palco": "final",
+      "titulo": "Feliz Natal!",
+      "fala": "Obrigado pela confiança! / Feliz Natal, / e que 2027 venha com saúde, paz / e safra cheia!"
+    }
+  ]
+}

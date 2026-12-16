@@ -2,39 +2,38 @@ import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-/** Previa do link pili.ind.br/natal no WhatsApp (1200x630). */
+/**
+ * Previa do link pili.ind.br/natal no WhatsApp (1200x630): a foto do
+ * tombador, a marca e "Boas festas", no mesmo grafite do cartao corporativo.
+ */
 export const runtime = 'nodejs';
-export const alt = 'Cartão de Natal da PILI';
+export const alt = 'Boas festas da PILI';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 export default async function Imagem() {
-  const logo = await readFile(path.join(process.cwd(), 'public', 'cartao-natal', 'logo-pili-branco.png'));
-  const src = `data:image/png;base64,${logo.toString('base64')}`;
-  const foto = await readFile(path.join(process.cwd(), 'public', 'cartao-natal', 'fotos', 'tombador-30.jpg'));
-  const fundo = `data:image/jpeg;base64,${foto.toString('base64')}`;
-  const neve = Array.from({ length: 60 }, (_, i) => ({
-    x: (i * 197) % 1200, y: (i * 89) % 630, r: 2 + (i % 4),
-  }));
+  const pasta = path.join(process.cwd(), 'public');
+  const logo = await readFile(path.join(pasta, 'cartao-natal', 'logo-pili-branco.png'));
+  const foto = await readFile(path.join(pasta, 'cartao-natal', 'fotos', 'tombador-ceu.jpg'));
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative',
-        background: '#0b0b0e', color: '#fff' }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: '#14181D', color: '#fff' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={fundo} width={1200} height={900} alt="" style={{ position: 'absolute', left: 0, top: -135, opacity: 0.45 }} />
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', background: 'linear-gradient(180deg, rgba(11,11,14,.35) 0%, rgba(11,11,14,.85) 100%)' }} />
-        {neve.map((f, i) => (
-          <div key={i} style={{ position: 'absolute', left: f.x, top: f.y, width: f.r * 2, height: f.r * 2, borderRadius: 99, background: 'rgba(255,255,255,0.55)' }} />
-        ))}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} width={330} height={111} alt="" />
-        <div style={{ marginTop: 34, fontSize: 92, fontWeight: 800, letterSpacing: -2, color: '#fff' }}>Boas festas</div>
-        <div style={{ display: 'flex', alignItems: 'center', marginTop: 10 }}>
-          <div style={{ width: 120, height: 2, background: '#D9A93A' }} />
-          <div style={{ margin: '0 22px', width: 16, height: 16, background: '#F5C451', transform: 'rotate(45deg)' }} />
-          <div style={{ width: 120, height: 2, background: '#D9A93A' }} />
+        <img src={`data:image/jpeg;base64,${foto.toString('base64')}`} width={840} height={630} alt=""
+          style={{ position: 'absolute', right: 0, top: 0, objectFit: 'cover' }} />
+        <div style={{ position: 'absolute', inset: 0, display: 'flex',
+          background: 'linear-gradient(90deg, #14181D 0%, #14181D 36%, rgba(20,24,29,0.55) 62%, rgba(20,24,29,0) 100%)' }} />
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '64px 72px', width: 640 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`data:image/png;base64,${logo.toString('base64')}`} width={150} height={50} alt="" />
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ fontSize: 112, fontWeight: 300, letterSpacing: -4, lineHeight: 0.95 }}>Boas festas</div>
+            <div style={{ marginTop: 26, fontSize: 32, color: '#D9DEE3', lineHeight: 1.3 }}>
+              Uma mensagem de fim de ano da PILI para você.
+            </div>
+            <div style={{ marginTop: 34, width: 96, height: 4, background: '#E30613' }} />
+          </div>
         </div>
-        <div style={{ marginTop: 22, fontSize: 36, color: '#F5E6C8' }}>Tombadores e coletores de grãos · toque para abrir</div>
       </div>
     ),
     size,
